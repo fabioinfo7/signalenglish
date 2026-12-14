@@ -104,14 +104,19 @@ export function buildLocalAdaptiveBatch(seeds: ExerciseData[]): ExerciseData[] {
 }
 
 async function invokeWithTimeout<T>(body: Record<string, unknown>, timeoutMs = 9000): Promise<T> {
+  let timeoutId: number | undefined;
   const timeout = new Promise<never>((_, reject) => {
-    window.setTimeout(() => reject(new Error('AI request timeout')), timeoutMs);
+    timeoutId = window.setTimeout(() => reject(new Error('AI request timeout')), timeoutMs);
   });
   const request = supabase.functions.invoke('adaptive-exercises', { body }).then(({ data, error }) => {
     if (error) throw error;
     return data as T;
   });
-  return Promise.race([request, timeout]);
+  try {
+    return await Promise.race([request, timeout]);
+  } finally {
+    if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+  }
 }
 
 export async function getAdaptiveExerciseBatch(
