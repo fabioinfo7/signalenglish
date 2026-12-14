@@ -24,11 +24,11 @@ export function useRecognition(language = 'en-US') {
     recognition.onresult = event => {
       let partial = ''; const collected: Alternative[] = [];
       for (let i = 0; i < event.results.length; i++) {
-        const result = event.results[i];
-        if (result.isFinal) { finalText.current += (finalText.current ? ' ' : '') + result[0].transcript.trim(); for (let j = 0; j < result.length; j++) collected.push({ transcript: result[j].transcript, confidence: result[j].confidence || 0 }); }
-        else partial += result[0].transcript;
+        const result = event.results[i]; if (!result) continue; const first = result[0]; if (!first) continue;
+        if (result.isFinal) { finalText.current += (finalText.current ? ' ' : '') + first.transcript.trim(); for (let j = 0; j < result.length; j++) { const alternative = result[j]; if (alternative) collected.push({ transcript: alternative.transcript, confidence: alternative.confidence || 0 }); } }
+        else partial += first.transcript;
       }
-      setInterim(partial); setTranscript(finalText.current); if (collected.length) { setAlternatives(collected); setConfidence(collected[0].confidence); }
+      setInterim(partial); setTranscript(finalText.current); if (collected.length) { setAlternatives(collected); setConfidence(collected[0]?.confidence ?? 0); }
     };
     recognition.onerror = event => { setStatus('error'); const messages: Record<string,string> = { 'not-allowed':'Permita o acesso ao microfone nas configurações do navegador.', 'service-not-allowed':'O navegador bloqueou o uso do microfone.', 'no-speech':'Não ouvimos sua voz. Tente falar um pouco mais perto do microfone.', network:'O reconhecimento de voz está sem conexão. Confira sua internet e tente novamente.', 'audio-capture':'Não encontramos um microfone disponível.' }; toast.error(messages[event.error] ?? 'Não foi possível reconhecer sua voz. Tente novamente.'); };
     recognition.onend = () => setStatus(current => current === 'error' ? 'error' : 'idle');
