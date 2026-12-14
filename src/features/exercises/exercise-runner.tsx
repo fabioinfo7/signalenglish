@@ -56,16 +56,23 @@ export function ExerciseRunner({ exercises, userId, lessonId, speechRate=.8, voi
 
   async function startSession() {
     setGenerating(true);
-    const batch=await getAdaptiveExerciseBatch(exercises,lessonId);
-    setSessionExercises(batch.exercises.length?batch.exercises:exercises);
-    setBatchSource(batch.source);
-    setIndex(0);
-    setResults({});
-    setFeedback(null);
-    setTimeExpired(false);
-    setSeconds(300);
-    setStarted(true);
-    setGenerating(false);
+    try {
+      const batch=await getAdaptiveExerciseBatch(exercises,lessonId);
+      setSessionExercises(batch.exercises.length?batch.exercises:exercises);
+      setBatchSource(batch.source);
+    } catch {
+      setSessionExercises(exercises);
+      setBatchSource('local');
+      toast.info('A IA não está disponível agora. Vamos continuar com os exercícios locais.');
+    } finally {
+      setIndex(0);
+      setResults({});
+      setFeedback(null);
+      setTimeExpired(false);
+      setSeconds(300);
+      setStarted(true);
+      setGenerating(false);
+    }
   }
 
   async function persistAttempt(exercise:ExerciseData,result:ExerciseResult,complete:boolean) {
