@@ -38,7 +38,7 @@ function readCache(key: string): ExerciseData[] | null {
     const value = sessionStorage.getItem(key);
     if (!value) return null;
     const parsed: unknown = JSON.parse(value);
-    if (Array.isArray(parsed) && parsed.length >= 4 && parsed.every(isExercise)) {
+    if (Array.isArray(parsed) && parsed.length >= 4 && parsed.every(isValidAdaptiveExercise)) {
       batchCache.set(key, parsed);
       return parsed;
     }
@@ -51,14 +51,36 @@ function writeCache(key: string, exercises: ExerciseData[]) {
   try { sessionStorage.setItem(key, JSON.stringify(exercises)); } catch { /* Ignore quota/private-mode errors. */ }
 }
 
-function isExercise(value: unknown): value is ExerciseData {
+export function isValidAdaptiveExercise(value: unknown): value is ExerciseData {
   if (!value || typeof value !== 'object') return false;
   const item = value as Partial<ExerciseData>;
   const types = ['listen-and-choose','dictation','speed-ladder','shadowing','fill-the-gap','word-order','minimal-pairs','numbers-spelling','variety-listening','ab-loop'];
-  return typeof item.id === 'string' && types.includes(item.type ?? '') &&
-    typeof item.title_pt === 'string' && typeof item.instruction_pt === 'string' &&
-    typeof item.prompt_en === 'string' && typeof item.translation_pt === 'string' &&
-    typeof item.answer === 'string' && item.answer.length > 0;
+  if (typeof item.id !== 'string' || !item.id || !types.includes(item.type ?? '') ||
+    typeof item.title_pt !== 'string' || !item.title_pt.trim() ||
+    typeof item.instruction_pt !== 'string' || !item.instruction_pt.trim() ||
+    typeof item.prompt_en !== 'string' || !item.prompt_en.trim() || item.prompt_en.length > 500 ||
+    typeof item.translation_pt !== 'string' || item.translation_pt.length > 500 ||
+    typeof item.answer !== 'string' || !item.answer.trim() || item.answer.length > 240) return false;
+
+  if (item.type === 'listen-and-choose') {
+    return Array.isArray(item.options) && item.options.length >= 2 && item.options.length <= 6 &&
+      item.options.every(option => typeof option === 'string' && option.trim().length > 0) &&
+      item.options.includes(item.answer);
+  }
+  if (item.type === 'word-order') {
+    return Array.isArray(item.words) && item.words.length >= 2 && item.words.length <= 20 &&
+      item.words.every(word => typeof word === 'string' && word.trim().length > 0);
+  }
+  if (item.type === 'minimal-pairs') {
+    if (!item.pair || typeof item.pair !== 'object') return false;
+    const pair = item.pair as Record<string, unknown>;
+    return ['left','right','left_pt','right_pt'].every(key =>
+      typeof pair[key] === 'string' && (pair[key] as string).trim().length > 0) &&
+      (item.answer === pair.left || item.answer === pair.right);
+  }
+  if (item.type === 'numbers-spelling') return typeof item.category === 'string' && item.category.trim().length > 0;
+  if (item.type === 'ab-loop') return item.prompt_en.length <= 180;
+  return true;
 }
 
 export function buildLocalAdaptiveBatch(seeds: ExerciseData[]): ExerciseData[] {
@@ -111,7 +133,7 @@ export async function getAdaptiveExerciseBatch(
       seeds: seeds.slice(0, 12).map(({ id, type, title_pt, instruction_pt, prompt_en, translation_pt, answer, options, words, pair, voice_text, category }) =>
         ({ id, type, title_pt, instruction_pt, prompt_en, translation_pt, answer, options, words, pair, voice_text, category })),
     });
-    const exercises = Array.isArray(data?.exercises) ? data.exercises.filter(isExercise).slice(0, 8) : [];
+    const exercises = Array.isArray(data?.exercises) ? data.exercises.filter(isValidAdaptiveExercise).slice(0, 8) : [];
     if (exercises.length < 4) throw new Error('AI returned an incomplete exercise batch');
     writeCache(key, exercises);
     return { exercises, source: 'ai' };
