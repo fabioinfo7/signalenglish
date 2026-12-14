@@ -53,7 +53,7 @@ export function ExerciseRunner({ exercises, userId, lessonId, speechRate=.8, voi
       const {data:existing,error:readError}=await supabase.from('srs_cards').select('id').eq('user_id',userId).eq('front',result.expectedAnswer??(exercise.type==='listen-and-choose'?exercise.prompt_en:exercise.answer)).maybeSingle();
       if(readError)toast.error('Não foi possível consultar seus cartões de revisão.');
       else if(existing){const {error:updateError}=await supabase.from('srs_cards').update({last_result:'again',due_at:new Date().toISOString(),repetitions:0}).eq('id',existing.id);if(updateError)toast.error('Não foi possível atualizar o cartão para revisão.');}
-      else {const {error:cardError}=await supabase.from('srs_cards').insert({user_id:userId,front:result.expectedAnswer??(exercise.type==='listen-and-choose'?exercise.prompt_en:exercise.answer),back:result.translation??exercise.translation_pt||'Revise esta expressão em inglês.',last_result:'again',due_at:new Date().toISOString()});if(cardError)toast.error('Não foi possível criar o cartão de revisão para este erro.');}
+      else {const {error:cardError}=await supabase.from('srs_cards').insert({user_id:userId,front:result.expectedAnswer??(exercise.type==='listen-and-choose'?exercise.prompt_en:exercise.answer),back:(result.translation??exercise.translation_pt)||'Revise esta expressão em inglês.',last_result:'again',due_at:new Date().toISOString()});if(cardError)toast.error('Não foi possível criar o cartão de revisão para este erro.');}
     }
     if(complete)setResults(old=>({...old,[exercise.id]:result}));
     setSaving(false);
