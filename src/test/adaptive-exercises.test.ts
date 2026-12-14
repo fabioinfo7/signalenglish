@@ -48,10 +48,10 @@ describe('validação de exercícios adaptativos', () => {
 
   it('aceita desafio de números apenas com categoria definida', () => {
     expect(isValidAdaptiveExercise({
-      ...seeds[1]! id: 'number', type: 'numbers-spelling', category: 'number',
+      ...seeds[1]!, id: 'number', type: 'numbers-spelling', category: 'number',
     })).toBe(true);
     expect(isValidAdaptiveExercise({
-      ...seeds[1], id: 'number-invalid', type: 'numbers-spelling',
+      ...seeds[1]!, id: 'number-invalid', type: 'numbers-spelling',
     })).toBe(false);
   });
 });
