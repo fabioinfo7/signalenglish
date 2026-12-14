@@ -8,6 +8,7 @@ import { PronunciationPractice } from '@/features/pronunciation/pronunciation-pr
 import { useSpeech } from '@/hooks/use-speech';
 import { normalizeSpeech } from '@/hooks/use-pronunciation-score';
 import { supabase } from '@/integrations/supabase/client';
+import { recordStudyStreak } from '@/features/progress/progress';
 import type { Tables } from '@/integrations/supabase/types';
 import { parseLessonContent } from './lesson-types';
 import { getLessonGrammar } from './lesson-grammar';
@@ -66,7 +67,20 @@ export function LessonPlayer({ lesson, userId, speechRate, voiceName, showTransl
     const alreadyPassed=previousProgress?.status==='completed'&&(previousProgress.score??0)>=70;
     const {error}=await supabase.from('lesson_progress').upsert({user_id:userId,lesson_id:lesson.id,status:'completed',score:averageScore,completed_at:new Date().toISOString()},{onConflict:'user_id,lesson_id'});
     if(error){setSaving(false);toast.error('Não foi possível salvar sua conclusão. Tente novamente.');return;}
-    if(!alreadyPassed&&averageScore>=70){const {error:xpError}=await supabase.from('study_sessions').insert({user_id:userId,minutes:lesson.est_minutes,xp:content.closing.xp,kind:'lesson'});if(xpError)toast.error('A aula foi concluída, mas não foi possível registrar seus pontos de experiência.');}
+    {
+      const earnsXp = !alreadyPassed && averageScore >= 70;
+      const {error:sessionError}=await supabase.from('study_sessions').insert({
+        user_id:userId,
+        minutes:lesson.est_minutes,
+        xp:earnsXp?content.closing.xp:0,
+        kind:alreadyPassed?'lesson-review':'lesson',
+      });
+      if(sessionError)toast.error('A aula foi concluída, mas não foi possível registrar seu tempo de estudo.');
+      else {
+        try { await recordStudyStreak(userId); }
+        catch { toast.error('A aula foi concluída, mas não foi possível atualizar sua sequência de estudos.'); }
+      }
+    }
     const fronts=content.closing.cards.map(card=>card.front);
     if(fronts.length){
       const {data:existing,error:readError}=await supabase.from('srs_cards').select('front').eq('user_id',userId).in('front',fronts);
