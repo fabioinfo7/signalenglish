@@ -1,5 +1,6 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { ComingSoon } from '@/features/dashboard/coming-soon';
+import { createFileRoute, Link } from '@tanstack/react-router';
+import { AudioLines, ArrowUpRight, Mic, Volume2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { pageHead } from '@/lib/page-head';
 export const Route = createFileRoute('/_authenticated/treinar')({ head: () => pageHead('Hora de treinar'), component: Page });
-function Page() { return <ComingSoon title="Hora de treinar"/>; }
+function Page() { return <main className="mx-auto max-w-3xl space-y-5 p-4 pb-24"><div className="text-xs font-semibold tracking-widest text-primary">FASE 2 · VOZ E PRONÚNCIA</div><h1 className="text-3xl font-bold">Hora de treinar</h1><p className="text-muted-foreground">Ouça frases em inglês, pratique sua fala e receba orientações em português.</p><section className="rounded-2xl border border-border bg-card p-6 space-y-4"><div className="flex items-center gap-3"><span className="grid size-12 place-items-center rounded-xl bg-primary/10 text-primary"><AudioLines/></span><div><h2 className="font-semibold">Laboratório de pronúncia</h2><p className="text-sm text-muted-foreground">10 frases para testar o áudio, o microfone e sua pronúncia.</p></div></div><div className="flex flex-wrap gap-3 text-sm text-muted-foreground"><span className="inline-flex items-center gap-1"><Volume2 size={16}/> Ouvir normal ou devagar</span><span className="inline-flex items-center gap-1"><Mic size={16}/> Gravar e comparar</span></div><Button asChild><Link to="/lab">Abrir laboratório <ArrowUpRight/></Link></Button></section><p className="text-xs text-muted-foreground">O reconhecimento depende do suporte do navegador, da permissão do microfone e da conexão. Recomendamos Chrome ou Edge.</p></main>}
