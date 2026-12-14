@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Headphones, Mic, Volume2, RotateCcw, Award, Info } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Headphones, Volume2, Award, Info } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -9,20 +9,21 @@ import { useSpeech } from '@/hooks/use-speech';
 import { normalizeSpeech } from '@/hooks/use-pronunciation-score';
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables } from '@/integrations/supabase/types';
-import { parseLessonContent, type LessonPhrase, type LessonContent } from './lesson-types';
+import { parseLessonContent, type LessonPhrase } from './lesson-types';
 
 type Lesson = Tables<'lessons'>;
 type DueCard = Tables<'srs_cards'>;
 const stepNames = ['Aquecimento','Ouvir primeiro','Frases prontas','Shadowing','Produzir','Ditado curto','Mini-roleplay','Fechamento'];
 const stepDescriptions = ['Revisar o que já apareceu','Escutar antes de ler','Aprender expressões úteis','Repetir junto com o modelo','Falar com suas próprias palavras','Treinar a compreensão auditiva','Simular uma situação real','Concluir e guardar o aprendizado'];
 
-export function LessonPlayer({ lesson, userId, speechRate, voiceName, showTranslation, onBack, onCompleted }: { lesson: Lesson; userId: string; speechRate: number; voiceName: string; showTranslation: boolean; onBack: () => void; onCompleted: (score: number) => void }) {
+export function LessonPlayer({ lesson, userId, speechRate, voiceName, showTranslation, readFeedbackAloud, onBack, onCompleted }: { lesson: Lesson; userId: string; speechRate: number; voiceName: string; showTranslation: boolean; readFeedbackAloud: boolean; onBack: () => void; onCompleted: (score: number) => void }) {
   const content = useMemo(() => parseLessonContent(lesson.content), [lesson.content]);
   const speech = useSpeech(speechRate, voiceName);
   const queryClient = useQueryClient();
   const [step, setStep] = useState(0);
   const [revealed, setRevealed] = useState<number[]>([]);
   const [showDialogue, setShowDialogue] = useState(false);
+  const [showDialogueTranslation, setShowDialogueTranslation] = useState(false);
   const [dictationAnswers, setDictationAnswers] = useState<string[]>([]);
   const [checkedDictation, setCheckedDictation] = useState<number[]>([]);
   const [practiceScores, setPracticeScores] = useState<Record<string, number>>({});
@@ -32,7 +33,7 @@ export function LessonPlayer({ lesson, userId, speechRate, voiceName, showTransl
     if(error) throw new Error('Não foi possível carregar os cartões vencidos.');
     return data as DueCard[];
   }});
-  useEffect(()=>{void supabase.from('lesson_progress').upsert({user_id:userId,lesson_id:lesson.id,status:'in_progress'},{onConflict:'user_id,lesson_id'}).then(({error})=>{if(error)toast.error('Não foi possível registrar o início desta aula.');});},[lesson.id,userId]);
+  useEffect(()=>{let active=true;const begin=async()=>{try{const {error}=await supabase.from('lesson_progress').upsert({user_id:userId,lesson_id:lesson.id,status:'in_progress'},{onConflict:'user_id,lesson_id'});if(error&&active)toast.error('Não foi possível registrar o início desta aula.');}catch{if(active)toast.error('Não foi possível registrar o início desta aula. Confira sua conexão.');}};void begin();return()=>{active=false;};},[lesson.id,userId]);
   if (!content) return <section className="rounded-2xl border border-border bg-card p-5"><p>O conteúdo desta aula está incompleto. Avise o suporte.</p><Button onClick={onBack}>Voltar às aulas</Button></section>;
   const dictationScore = checkedDictation.length ? Math.round(checkedDictation.filter(index=>normalizeSpeech(dictationAnswers[index]??'').join(' ')===normalizeSpeech(content.dictation.sentences[index]?.en??'').join(' ')).length/checkedDictation.length*100) : 0;
   const shadowScores = content.shadowing.items.map((_,index)=>practiceScores['shadow-'+index]).filter((score):score is number=>score!==undefined);
@@ -66,14 +67,14 @@ export function LessonPlayer({ lesson, userId, speechRate, voiceName, showTransl
   }
   function setPractice(key:string,score:number){setPracticeScores(previous=>({...previous,[key]:score}));}
   const speakLines = (items: LessonPhrase[]) => speech.speak(items.map(item=>item.en).join(' '));
-  const renderPractice = (key:string,target:string,translation:string) => <div className="space-y-2"><PronunciationPractice target={target} translation={translation} rate={speechRate} voiceName={voiceName} showTranslation={showTranslation} onScore={score=>setPractice(key,score)}/>{practiceScores[key]!==undefined&&<p className="text-sm text-primary">Resultado registrado nesta etapa: {practiceScores[key]} pontos.</p>}</div>;
+  const renderPractice = (key:string,target:string,translation:string) => <div className="space-y-2"><PronunciationPractice target={target} translation={translation} rate={speechRate} voiceName={voiceName} showTranslation={showTranslation} readFeedbackAloud={readFeedbackAloud} onScore={score=>setPractice(key,score)}/>{practiceScores[key]!==undefined&&<p className="text-sm text-primary">Resultado registrado nesta etapa: {practiceScores[key]} pontos.</p>}</div>;
   return <main className="mx-auto max-w-4xl space-y-5 pb-28">
     <div className="flex items-center justify-between gap-3"><Button variant="ghost" onClick={onBack}><ArrowLeft/>Voltar às aulas</Button><span className="text-xs text-muted-foreground">{lesson.est_minutes} min · A1</span></div>
     <header className="space-y-2"><div className="eyebrow">SUA AULA · ETAPA {step+1} DE 8</div><h1 className="text-2xl font-bold sm:text-3xl">{lesson.title_pt}</h1><p className="text-muted-foreground">{lesson.title}</p><Progress value={(step+1)/8*100}/><div className="flex justify-between text-xs text-muted-foreground"><span>{stepNames[step]}</span><span>{step+1}/8</span></div></header>
     <section className="rounded-2xl border border-border bg-card p-5 sm:p-7 space-y-5">
       <div className="flex items-center gap-3"><span className="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary"><BookOpen/></span><div><h2 className="text-xl font-semibold">{stepNames[step]}</h2><p className="text-sm text-muted-foreground">{stepDescriptions[step]}</p></div></div>
       {step===0&&<div className="space-y-4"><p>{content.warmup.instruction_pt}</p>{(dueQuery.data??[]).length===0&&<p className="rounded-xl bg-muted p-4 text-sm">Você ainda não tem cartões vencidos. Tudo certo — vamos começar!</p>}{(dueQuery.data??[]).map((card,index)=><div key={card.id} className="rounded-xl border border-border p-4"><div className="flex items-center justify-between gap-2"><strong>{card.front}</strong><Button size="sm" variant="outline" onClick={()=>setRevealed(old=>old.includes(index)?old.filter(x=>x!==index):[...old,index])}>{revealed.includes(index)?'Ocultar':'Revelar resposta'}</Button></div>{revealed.includes(index)&&<p className="mt-2 text-muted-foreground">{card.back}</p>}</div>)}<p className="text-xs text-muted-foreground">Até cinco cartões vencidos aparecem aqui.</p></div>}
-      {step===1&&<div className="space-y-4"><p>{content.listening.instruction_pt}</p><Button className="min-h-12" onClick={()=>speech.speak(content.listening.dialogue.map(line=>line.en).join(' '))}><Headphones/>Ouvir diálogo sem texto</Button><div className="flex flex-wrap gap-2"><Button variant="outline" onClick={()=>setShowDialogue(true)}>Mostrar diálogo em inglês</Button><Button variant="outline" onClick={()=>setShowDialogue(false)}>Ocultar diálogo</Button></div>{showDialogue&&<div className="space-y-3 rounded-xl bg-muted p-4">{content.listening.dialogue.map((line,index)=><div key={index}><strong>{line.speaker}: {line.en}</strong>{showTranslation&&<p className="text-sm text-muted-foreground">{line.pt}</p>}</div>)}</div>}</div>}
+      {step===1&&<div className="space-y-4"><p>{content.listening.instruction_pt}</p><Button className="min-h-12" onClick={()=>speech.speak(content.listening.dialogue.map(line=>line.en).join(' '))}><Headphones/>Ouvir diálogo sem texto</Button><div className="flex flex-wrap gap-2"><Button variant="outline" onClick={()=>setShowDialogue(true)}>Mostrar diálogo em inglês</Button><Button variant="outline" onClick={()=>setShowDialogue(false)}>Ocultar diálogo</Button>{showTranslation&&<Button variant="outline" onClick={()=>setShowDialogueTranslation(true)}>Mostrar tradução em português</Button>}</div>{showDialogue&&<div className="space-y-3 rounded-xl bg-muted p-4">{content.listening.dialogue.map((line,index)=><div key={index}><strong>{line.speaker}: {line.en}</strong>{showTranslation&&showDialogueTranslation&&<p className="text-sm text-muted-foreground">{line.pt}</p>}</div>)}</div>}</div>}
       {step===2&&<div className="space-y-4"><p>{content.chunks.instruction_pt}</p>{content.chunks.items.map((item,index)=><div key={index} className="flex items-center justify-between gap-3 rounded-xl border border-border p-3"><div><strong>{item.en}</strong>{showTranslation&&<p className="text-sm text-muted-foreground">{item.pt}</p>}</div><Button size="icon" variant="outline" aria-label={'Ouvir '+item.en} onClick={()=>speech.speak(item.en)}><Volume2/></Button></div>)}</div>}
       {step===3&&<div className="space-y-4"><p>{content.shadowing.instruction_pt}</p>{content.shadowing.items.map((item,index)=><div key={index} className="space-y-2 rounded-xl border border-border p-3"><div className="flex items-center justify-between gap-2"><div><strong>{index+1}. {item.en}</strong>{showTranslation&&<p className="text-sm text-muted-foreground">{item.pt}</p>}</div><Button size="sm" variant="outline" onClick={()=>speech.speak(item.en)}><Volume2/>Ouvir</Button></div>{renderPractice('shadow-'+index,item.en,item.pt)}</div>)}</div>}
       {step===4&&<div className="space-y-4"><div className="rounded-xl bg-muted p-4"><p className="text-sm text-muted-foreground">{content.produce.question_pt}</p><strong className="text-lg">{content.produce.question_en}</strong></div>{renderPractice('produce',content.produce.target_en,content.produce.target_pt)}</div>}
