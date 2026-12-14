@@ -1,0 +1,17 @@
+# Fase 8 — Extras e acabamento
+
+## Ajustes entregues
+- Atalho de teclado para pular diretamente ao conteúdo principal nas páginas autenticadas.
+- Foco visível para navegação por teclado, incluindo campos de texto multilinha.
+- Indicação semântica da página ativa no menu inferior.
+- Anúncios acessíveis de novas mensagens e estado de resposta no chat do professor.
+- Rótulo acessível no campo de mensagem do tutor.
+- Tratamento mais seguro de retry no limite global de erro.
+- Metadados da aplicação identificam SignalEnglish em vez do template Lovable.
+- Mantidos os ajustes responsivos existentes para cabeçalho, cartões e navegação inferior em telas pequenas.
+- Mantido suporte a preferência de movimento reduzido já presente no CSS.
+
+## Validação pendente
+- Revisar visualmente em desktop e celular no Lovable.
+- Executar typecheck, lint, testes e build.
+- Confirmar a implantação das Edge Functions e a configuração operacional das tabelas no Lovable Cloud.
