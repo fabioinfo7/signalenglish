@@ -53,7 +53,7 @@ export function useSpeech(defaultRate = 0.8, defaultVoiceName = '') {
         }
       };
       utterance.onerror = () => toast.error('Não foi possível reproduzir a voz. Tente novamente ou escolha outra voz.');
-      utterance.onend = () => { if (index === chunks.length - 1) { setActiveWord(''); options.onEnd?.(); } };
+      utterance.onend = () => { if (index === chunks.length - 1) { if (keepAlive.current) window.clearInterval(keepAlive.current); keepAlive.current = null; setActiveWord(''); options.onEnd?.(); } };
       return utterance;
     });
     keepAlive.current = window.setInterval(() => { if (window.speechSynthesis.speaking) { window.speechSynthesis.pause(); window.speechSynthesis.resume(); } }, 10000);
