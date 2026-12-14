@@ -5,6 +5,7 @@ import { BookOpen, CheckCircle2, LockKeyhole, Play, SkipForward, Waves } from 'l
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { LessonPlayer } from '@/features/lessons/lesson-player';
+import { lessonIsPassedOrSkipped } from '@/features/lessons/lesson-types';
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables } from '@/integrations/supabase/types';
 import { pageHead } from '@/lib/page-head';
@@ -34,7 +35,7 @@ function Page() {
   const lessons=lessonsQuery.data??[];const progress=progressQuery.data??[];
   const orderedLessons=units.flatMap(unit=>lessons.filter(item=>item.unit_id===unit.id).toSorted((a,b)=>a.order_index-b.order_index));
   const progressFor=(id:string)=>progress.find(item=>item.lesson_id===id);
-  const isUnlocked=(index:number)=>index===0||orderedLessons.slice(0,index).every((item)=>{const status=progressFor(item.id);return status?.status==='skipped'||(status?.status==='completed'&&(status.score??0)>=70);});
+  const isUnlocked=(index:number)=>index===0||orderedLessons.slice(0,index).every((item)=>{const status=progressFor(item.id);return lessonIsPassedOrSkipped(status?.status,status?.score);});
   const selected=lessons.find(item=>item.id===licao);
   const selectedIndex=selected?orderedLessons.findIndex(item=>item.id===selected.id):-1;
   const canOpen=selectedIndex>=0&&isUnlocked(selectedIndex);
@@ -51,7 +52,7 @@ function Page() {
     await queryClient.invalidateQueries({queryKey:['lesson-progress',userId]});
     toast.success('Aula pulada. A próxima etapa foi liberada.');
   }
-  if(licao&&selected&&canOpen)return <LessonPlayer lesson={selected} userId={userId} speechRate={Number(profile.speech_rate)} voiceName={profile.voice_name??''} showTranslation={profile.show_pt_hints} onBack={()=>void navigate({search:{licao:undefined}})} onCompleted={()=>{void queryClient.invalidateQueries({queryKey:['lesson-progress',userId]});void navigate({search:{licao:undefined}});}}/>;
+  if(licao&&selected&&canOpen)return <LessonPlayer lesson={selected} userId={userId} speechRate={Number(profile.speech_rate)} voiceName={profile.voice_name??''} showTranslation={profile.show_pt_hints} readFeedbackAloud={profile.read_feedback_aloud} onBack={()=>void navigate({search:{licao:undefined}})} onCompleted={()=>{void queryClient.invalidateQueries({queryKey:['lesson-progress',userId]});void navigate({search:{licao:undefined}});}}/>;
   if(loading)return <main className="mx-auto max-w-4xl p-5"><p className="text-muted-foreground">Carregando suas aulas...</p></main>;
   if(error)return <main className="mx-auto max-w-4xl p-5 space-y-3"><h1 className="text-2xl font-bold">Não conseguimos abrir suas aulas</h1><p className="text-muted-foreground">{error.message}</p><Button onClick={()=>{void unitsQuery.refetch();void lessonsQuery.refetch();void progressQuery.refetch();}}>Tentar novamente</Button></main>;
   if(!lessons.length)return <main className="mx-auto max-w-4xl space-y-5 p-5"><div className="eyebrow">TRILHAS DE INGLÊS</div><h1 className="text-3xl font-bold">Suas aulas</h1><p className="text-muted-foreground">O currículo inicial está preparado, mas ainda não foi carregado no banco.</p><section className="rounded-2xl border border-border bg-card p-5 space-y-2"><h2 className="font-semibold">Carregar o currículo inicial</h2><p className="text-sm text-muted-foreground">No repositório, abra <code>supabase/seed.sql</code>, copie o conteúdo e execute no SQL Editor do seu projeto Supabase. Depois volte aqui e atualize a página.</p><Button variant="outline" onClick={()=>void lessonsQuery.refetch()}>Atualizar aulas</Button></section></main>;
