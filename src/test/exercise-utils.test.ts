@@ -12,7 +12,7 @@ describe('exercise answer helpers', () => {
     expect(compareExerciseAnswer('ship', 'sheep')).toBe(false);
   });
   it('creates a missing-word prompt and keeps the expected word', () => {
-    expect(createGap('I need help, please.')).toEqual({ prompt: '_____ need help, please.', answer: 'I' });
+    expect(createGap('I need help, please.')).toEqual({ prompt: 'I _____ help, please.', answer: 'need' });
   });
   it('scrambles words without losing any token', () => {
     const words = scrambleWords('I work offshore.');
