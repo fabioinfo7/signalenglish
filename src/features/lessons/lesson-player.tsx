@@ -46,7 +46,7 @@ export function LessonPlayer({ lesson, userId, speechRate, voiceName, showTransl
   const scoreForStep = (index:number) => index===2 ? grammarScore : index===4 ? (shadowComplete?Math.round(shadowScores.reduce((a,b)=>a+b,0)/shadowScores.length):null) : index===5 ? practiceScores['produce']??null : index===6 ? (checkedDictation.length===content.dictation.sentences.length?dictationScore:null) : index===7 ? practiceScores['roleplay']??null : 100;
   const allScores = stepNames.map((_,index)=>scoreForStep(index));
   const averageScore = Math.round(allScores.reduce((sum,value)=>sum+(value??0),0)/allScores.length);
-  const stepReady = scoreForStep(step)!==null;
+  const stepReady = step===2 ? (grammarScore??0)>=70 : scoreForStep(step)!==null;
   const helpText = [
     'Leia a palavra em inglês, tente lembrar o significado e toque em “Revelar resposta”. Os cartões vencidos são revisões anteriores.',
     'Primeiro escute o diálogo sem texto. Depois abra o diálogo em inglês e confira a tradução.',
