@@ -113,7 +113,7 @@ export function MinimalPairs({ exercise, onComplete, onAttempt, voiceName }: Exe
   function verifyVoice(){
     const ok=compareExerciseAnswer(pair.answer,recognition.transcript);
     if(!ok){onAttempt?.({correct:false,answer:recognition.transcript,score:0,expectedAnswer:pair.answer,translation:pair.right_pt});setMessage('A palavra falada ficou diferente. Ouça o modelo e tente novamente.');recognition.reset();return;}
-    const next=round+1;onAttempt?.({correct:true,answer:recognition.transcript,score:100});
+    const next=round+1;onAttempt?.({correct:true,answer:recognition.transcript,score:100,expectedAnswer:pair.answer,translation:pair.right_pt});
     if(next>=pairs.length){setDone(true);onComplete({correct:true,answer:'6 pares ouvidos e repetidos corretamente',score:100});setMessage('Excelente! Você praticou os seis pares de sons.');}
     else{setRound(next);setChosen('');setPlayed(false);recognition.reset();setMessage('Muito bem! Próximo par.');}
   }
@@ -141,7 +141,7 @@ export function NumbersAndSpelling({ exercise, onComplete, onAttempt, speechRate
   function check(){
     const ok=compareExerciseAnswer(task.answer,answer);
     if(!ok){onAttempt?.({correct:false,answer,score:0,expectedAnswer:task.answer,translation:task.pt});setMessage('Ainda não. Confira os números, a ordem e os separadores e tente novamente.');return;}
-    const next=round+1;onAttempt?.({correct:true,answer,score:100});
+    const next=round+1;onAttempt?.({correct:true,answer,score:100,expectedAnswer:task.answer,translation:task.pt});
     if(next>=tasks.length){setDone(true);onComplete({correct:true,answer:'Números, horário, IP, código e alfabeto NATO concluídos',score:100});setMessage('Muito bem! Você concluiu os cinco desafios.');}
     else{setRound(next);setAnswer('');setMessage('Correto! Próximo desafio.');}
   }
