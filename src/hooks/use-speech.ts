@@ -42,13 +42,14 @@ export function useSpeech(defaultRate = 0.8, defaultVoiceName = '') {
     const chunks = clean.match(/[^.!?]+[.!?]+|[^.!?]+$/g) ?? [clean];
     let globalOffset = 0;
     utterances.current = chunks.map((chunk, index) => {
-      const utterance = new SpeechSynthesisUtterance(chunk.trim());
+      const spokenChunk = chunk.trim();
+      const utterance = new SpeechSynthesisUtterance(spokenChunk);
       utterance.lang = 'en-US'; utterance.rate = rate;
       if (selected) utterance.voice = selected;
       const offset = clean.indexOf(chunk, globalOffset); globalOffset = Math.max(globalOffset, offset + chunk.length);
       utterance.onboundary = event => {
         if (event.name === 'word') {
-          const word = chunk.slice(event.charIndex).match(/^[^\s,.;!?]+/)?.[0] ?? '';
+          const word = spokenChunk.slice(event.charIndex).match(/^[^\s,.;!?]+/)?.[0] ?? '';
           setActiveWord(word); options.onBoundary?.(word, offset + event.charIndex);
         }
       };
