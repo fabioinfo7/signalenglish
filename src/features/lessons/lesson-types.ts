@@ -38,8 +38,7 @@ export function parseLessonContent(value: Json): LessonContent | null {
   const chunks = value['chunks']; const shadowing = value['shadowing'];
   const produce = value['produce']; const dictation = value['dictation'];
   const roleplay = value['roleplay']; const closing = value['closing'];
-  if (![warmup,listening,chunks,shadowing,produce,dictation,roleplay,closing].every(item => item && isRecord(item))) return null;
-  if (!warmup || !listening || !chunks || !shadowing || !produce || !dictation || !roleplay || !closing) return null;
+  if (!warmup || !isRecord(warmup) || !listening || !isRecord(listening) || !chunks || !isRecord(chunks) || !shadowing || !isRecord(shadowing) || !produce || !isRecord(produce) || !dictation || !isRecord(dictation) || !roleplay || !isRecord(roleplay) || !closing || !isRecord(closing)) return null;
   const warmupCards = warmup['cards']; const dialogue = listening['dialogue'];
   const chunkItems = chunks['items']; const shadowItems = shadowing['items'];
   const sentences = dictation['sentences']; const closingCards = closing['cards'];
