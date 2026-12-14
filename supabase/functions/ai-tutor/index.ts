@@ -12,15 +12,17 @@ const json = (body: unknown, status = 200) =>
 
 const SCENARIOS = new Set(["daily", "offshore", "it-support", "grammar"]);
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 function cleanText(value: unknown, max: number): string {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
 
-function validCorrection(value: unknown): boolean {
-  if (!value || typeof value !== "object") return false;
-  const item = value as Record<string, unknown>;
-  return typeof item.original === "string" && typeof item.corrected === "string" &&
-    typeof item.explanation_pt === "string";
+function isTutorCorrection(value: unknown): value is Record<string, unknown> {
+  return isRecord(value) && typeof value.original === "string" &&
+    typeof value.corrected === "string" && typeof value.explanation_pt === "string";
 }
 
 async function verifyUser(req: Request) {
@@ -33,7 +35,10 @@ async function verifyUser(req: Request) {
   return error || !data.user ? null : data.user;
 }
 
-async function askTutor(system: string, messages: Array<{ role: "user" | "assistant"; content: string }>) {
+async function askTutor(
+  system: string,
+  messages: Array<{ role: "user" | "assistant"; content: string }>,
+): Promise<unknown> {
   const key = Deno.env.get("LOVABLE_API_KEY");
   if (!key) throw new Response("Lovable AI is not configured", { status: 503 });
   const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
@@ -51,7 +56,8 @@ async function askTutor(system: string, messages: Array<{ role: "user" | "assist
   const payload = await response.json();
   const content = payload?.choices?.[0]?.message?.content;
   if (typeof content !== "string") throw new Error("Empty tutor response");
-  return JSON.parse(content);
+  const parsed: unknown = JSON.parse(content);
+  return parsed;
 }
 
 Deno.serve(async (req: Request) => {
@@ -62,23 +68,23 @@ Deno.serve(async (req: Request) => {
     const user = await verifyUser(req);
     if (!user) return json({ error: "Unauthorized" }, 401);
 
-    const body = await req.json();
+    const body: unknown = await req.json();
+    if (!isRecord(body)) return json({ error: "Invalid request body" }, 400);
     const scenario = cleanText(body.scenario, 40);
     if (!SCENARIOS.has(scenario)) return json({ error: "Invalid learning scenario" }, 400);
 
     const rawMessages = Array.isArray(body.messages) ? body.messages.slice(-12) : [];
-    const messages = rawMessages
-      .filter((item: unknown) => item && typeof item === "object")
-      .map((item: Record<string, unknown>) => ({
-        role: item.role === "assistant" ? "assistant" as const : "user" as const,
-        content: cleanText(item.content, 1200),
-      }))
-      .filter((item: { role: "user" | "assistant"; content: string }) => item.content.length > 0);
+    const messages = rawMessages.flatMap(item => {
+      if (!isRecord(item)) return [];
+      const role = item.role === "assistant" ? "assistant" : item.role === "user" ? "user" : null;
+      const content = cleanText(item.content, 1200);
+      return role && content ? [{ role, content }] : [];
+    });
     if (!messages.length || messages[messages.length - 1]?.role !== "user") {
       return json({ error: "A user message is required" }, 400);
     }
 
-    const profile = body.profile && typeof body.profile === "object" ? body.profile as Record<string, unknown> : {};
+    const profile = isRecord(body.profile) ? body.profile : {};
     const learnerName = cleanText(profile.display_name, 80) || "aluno";
     const tutorName = cleanText(profile.tutor_name, 50) || "Professor";
     const level = cleanText(profile.level, 12) || "A1";
@@ -112,20 +118,25 @@ Retorne SOMENTE JSON válido neste formato:
 Quando corrigir uma frase, preencha correction. Quando não houver erro específico, use null. Não repita a pergunta em reply e next_question.`;
 
     const result = await askTutor(system, messages);
-    if (typeof result?.reply !== "string" || !result.reply.trim() || result.reply.length > 1600 ||
-      (result.correction !== null && result.correction !== undefined && !validCorrection(result.correction)) ||
-      (result.next_question !== null && result.next_question !== undefined && typeof result.next_question !== "string")) {
+    if (!isRecord(result) || typeof result.reply !== "string" || !result.reply.trim() || result.reply.length > 1600) {
       return json({ error: "Invalid tutor response" }, 502);
     }
+    const hasCorrection = result.correction !== null && result.correction !== undefined;
+    if (hasCorrection && !isTutorCorrection(result.correction)) return json({ error: "Invalid tutor correction" }, 502);
+    if (result.next_question !== null && result.next_question !== undefined && typeof result.next_question !== "string") {
+      return json({ error: "Invalid next question" }, 502);
+    }
+
+    const correction = isTutorCorrection(result.correction) ? {
+      original: cleanText(result.correction.original, 240),
+      corrected: cleanText(result.correction.corrected, 240),
+      explanation_pt: cleanText(result.correction.explanation_pt, 500),
+      translation_pt: cleanText(result.correction.translation_pt, 240),
+    } : null;
 
     return json({
       reply: result.reply.slice(0, 1600),
-      correction: validCorrection(result.correction) ? {
-        original: cleanText((result.correction as Record<string, unknown>).original, 240),
-        corrected: cleanText((result.correction as Record<string, unknown>).corrected, 240),
-        explanation_pt: cleanText((result.correction as Record<string, unknown>).explanation_pt, 500),
-        translation_pt: cleanText((result.correction as Record<string, unknown>).translation_pt, 240),
-      } : null,
+      correction,
       next_question: cleanText(result.next_question, 400) || null,
     });
   } catch (error) {
