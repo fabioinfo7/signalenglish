@@ -38,8 +38,8 @@ export function LessonPlayer({ lesson, userId, speechRate, voiceName, showTransl
     return data;
   }});
   useEffect(()=>{let active=true;const begin=async()=>{try{const {data:existing,error:readError}=await supabase.from('lesson_progress').select('id').eq('user_id',userId).eq('lesson_id',lesson.id).maybeSingle();if(readError){if(active)toast.error('Não foi possível verificar seu progresso nesta aula.');return;}if(!existing){const {error}=await supabase.from('lesson_progress').insert({user_id:userId,lesson_id:lesson.id,status:'in_progress'});if(error&&active)toast.error('Não foi possível registrar o início desta aula.');}}catch{if(active)toast.error('Não foi possível registrar o início desta aula. Confira sua conexão.');}};void begin();return()=>{active=false;};},[lesson.id,userId]);
-  if (!content) return <section className="rounded-2xl border border-border bg-card p-5"><p>O conteúdo desta aula está incompleto. Avise o suporte.</p><Button onClick={onBack}>Voltar às aulas</Button></section>;
   const grammar = useMemo(() => getLessonGrammar(lesson.title), [lesson.title]);
+  if (!content) return <section className="rounded-2xl border border-border bg-card p-5"><p>O conteúdo desta aula está incompleto. Avise o suporte.</p><Button onClick={onBack}>Voltar às aulas</Button></section>;
   const grammarScore = grammarChecked ? Math.round(grammar.questions.filter((question,index)=>grammarAnswers[index]===question.correctIndex).length/grammar.questions.length*100) : null;
   const dictationScore = checkedDictation.length ? Math.round(checkedDictation.filter(index=>normalizeSpeech(dictationAnswers[index]??'').join(' ')===normalizeSpeech(content.dictation.sentences[index]?.en??'').join(' ')).length/checkedDictation.length*100) : 0;
   const shadowScores = content.shadowing.items.map((_,index)=>practiceScores['shadow-'+index]).filter((score):score is number=>score!==undefined&&score!==null);
