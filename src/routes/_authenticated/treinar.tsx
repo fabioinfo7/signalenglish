@@ -1,7 +1,7 @@
 import { createFileRoute, getRouteApi } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { AudioLines, Headphones, Mic, Volume2 } from 'lucide-react';
+import { Headphones, Mic, Volume2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { ExerciseRunner } from '@/features/exercises/exercise-runner';
 import { buildExercisesFromLesson, buildFallbackExercises } from '@/features/exercises/exercise-data';
