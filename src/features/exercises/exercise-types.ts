@@ -29,6 +29,8 @@ export type ExerciseResult = {
   correct: boolean;
   answer: string;
   score: number;
+  expectedAnswer?: string;
+  translation?: string;
 };
 
 export type ExerciseProps = {
