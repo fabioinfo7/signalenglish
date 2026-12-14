@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Clock3, Headphones, RotateCcw, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -8,6 +8,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { ExerciseView } from './exercise-components';
 import { EXERCISE_TYPE_LABELS, type ExerciseData, type ExerciseResult } from './exercise-types';
 import { getAdaptiveExerciseBatch, getAdaptiveSessionFeedback, type AdaptiveFeedback, type AdaptiveSource } from './adaptive-exercises';
+import { recordStudyStreak } from '@/features/progress/progress';
 
 type Props = {
   exercises: ExerciseData[];
@@ -34,6 +35,7 @@ export function ExerciseRunner({ exercises, userId, lessonId, speechRate=.8, voi
   const [started,setStarted]=useState(false);
   const [feedback,setFeedback]=useState<AdaptiveFeedback|null>(null);
   const [feedbackLoading,setFeedbackLoading]=useState(false);
+  const sessionRecorded = useRef(false);
   const current=sessionExercises[index];
   const completed=Object.keys(results).length;
   const progress=sessionExercises.length?Math.round(completed/sessionExercises.length*100):0;
@@ -54,7 +56,30 @@ export function ExerciseRunner({ exercises, userId, lessonId, speechRate=.8, voi
       .finally(()=>setFeedbackLoading(false));
   },[finished,feedback,feedbackLoading,completed,results]);
 
+  useEffect(() => {
+    if (!finished || !completed || sessionRecorded.current) return;
+    sessionRecorded.current = true;
+    const minutes = Math.max(1, Math.ceil((300 - seconds) / 60));
+    const correctCount = Object.values(results).filter(result => result.correct).length;
+    const savePracticeSession = async () => {
+      const { error } = await supabase.from('study_sessions').insert({
+        user_id: userId,
+        kind: 'practice',
+        minutes,
+        xp: Math.max(5, correctCount * 5),
+      });
+      if (error) {
+        toast.error('Treino concluído, mas não foi possível registrar seu progresso.');
+        return;
+      }
+      try { await recordStudyStreak(userId); }
+      catch { toast.error('Treino concluído, mas não foi possível atualizar sua sequência.'); }
+    };
+    void savePracticeSession().catch(() => toast.error('Não foi possível registrar esta sessão de treino.'));
+  },[finished,completed,seconds,results,userId]);
+
   async function startSession() {
+    sessionRecorded.current = false;
     setGenerating(true);
     try {
       const batch=await getAdaptiveExerciseBatch(exercises,lessonId);
@@ -97,6 +122,7 @@ export function ExerciseRunner({ exercises, userId, lessonId, speechRate=.8, voi
   async function recordAttempt(exercise:ExerciseData,result:ExerciseResult){await persistAttempt(exercise,result,false);}
 
   function restart(){
+    sessionRecorded.current = false;
     setIndex(0);setSessionExercises(exercises);setResults({});setSeconds(300);
     setTimeExpired(false);setStarted(false);setFeedback(null);setBatchSource('local');
   }
