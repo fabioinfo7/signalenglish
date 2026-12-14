@@ -124,7 +124,12 @@ function Page() {
       const assistantContent = reply.next_question
         ? reply.reply + '\n\n' + reply.next_question
         : reply.reply;
-      const correction = reply.correction ? reply.correction as unknown as Json : null;
+      const correction: Json | null = reply.correction ? {
+        original: reply.correction.original,
+        corrected: reply.correction.corrected,
+        explanation_pt: reply.correction.explanation_pt,
+        ...(reply.correction.translation_pt ? { translation_pt: reply.correction.translation_pt } : {}),
+      } : null;
       const { error: saveAssistantError } = await supabase.from('messages').insert({
         conversation_id: conversationId,
         role: 'assistant',
