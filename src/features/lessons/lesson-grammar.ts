@@ -155,6 +155,29 @@ const lessons: Record<string, LessonGrammar> = {
       { prompt: "Como perguntar “Você está trabalhando?”", options: ["Are you working?", "Do you working?", "You are work?"], correctIndex: 0, explanation: "Inverta o TO BE e mantenha o verbo com -ing." }
     ]
   },
+  "Computer won't turn on": {
+    title: "Como descrever falhas: DOESN'T, ISN'T e WON'T",
+    objective: "Descrever um equipamento que não funciona, fazer perguntas de diagnóstico e diferenciar negativas comuns.",
+    explanation: "Para dizer que um computador não liga, você pode usar “The computer doesn't turn on” (o computador não liga) ou, muito naturalmente ao relatar uma falha, “The computer won't turn on” (o computador não quer/não consegue ligar). DOESN'T é o auxiliar de negativa no PRESENT SIMPLE com he/she/it; depois dele, o verbo fica na forma base. WON'T é a negativa de WILL e, nesse contexto, expressa que o equipamento não responde à tentativa. Para descrever uma ação acontecendo agora, use TO BE + verbo-ing: “The screen isn't working”.",
+    formula: "PRESENT SIMPLE: It doesn't + verbo base. / Does + it + verbo base?\nWILL: It won't + verbo base. / Will + it + verbo base?\nPRESENT CONTINUOUS: It isn't + verbo-ing. / Is + it + verbo-ing?",
+    notes: [
+      "Não diga “It doesn't turns on”: depois de doesn't, use turn sem -s.",
+      "“Doesn't turn on” descreve o problema; “won't turn on” é muito comum para relatar que o aparelho não liga apesar das tentativas.",
+      "“The screen isn't working” usa TO BE + -ing para uma falha acontecendo agora.",
+      "Pergunte “Does the computer turn on?”; não use “Is the computer turn on?”. Para perguntar se está funcionando agora: “Is the computer working?”."
+    ],
+    examples: [
+      { en: "The computer doesn't turn on.", pt: "O computador não liga.", focus: "doesn't + turn (verbo base)." },
+      { en: "The computer won't turn on.", pt: "O computador não quer/não consegue ligar.", focus: "won't = will not + verbo base." },
+      { en: "The screen isn't working.", pt: "A tela não está funcionando.", focus: "isn't + working (-ing)." },
+      { en: "Does the power light turn on?", pt: "A luz de energia acende?", focus: "Does + sujeito + verbo base." }
+    ],
+    questions: [
+      { prompt: "Complete: “The computer ___ turn on.” (O computador não liga.)", options: ["doesn't", "don't", "isn't"], correctIndex: 0, explanation: "Computer equivale a it; no PRESENT SIMPLE usamos doesn't + verbo base: doesn't turn." },
+      { prompt: "Qual pergunta está correta para verificar se o computador liga?", options: ["Is the computer turn on?", "Does the computer turn on?", "Do the computer turns on?"], correctIndex: 1, explanation: "Com o verbo principal turn no PRESENT SIMPLE, usamos Does + sujeito + verbo base." },
+      { prompt: "Como dizer “A tela não está funcionando agora”?", options: ["The screen doesn't working.", "The screen isn't working.", "The screen not works."], correctIndex: 1, explanation: "Para uma ação/situação em andamento, usamos isn't + verbo-ing." }
+    ]
+  },
   "Login and slow system": {
     title: "PRESENT SIMPLE x PRESENT CONTINUOUS",
     objective: "Diferenciar hábitos de situações que estão acontecendo agora.",
