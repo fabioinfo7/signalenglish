@@ -13,5 +13,5 @@
 
 ## Validação pendente
 - Revisar visualmente em desktop e celular no Lovable.
-- Executar typecheck, lint, testes e build.
+- CI executado com sucesso no commit principal após a integração da PR #15: lint, testes unitários e build de produção aprovados.
 - Confirmar a implantação das Edge Functions e a configuração operacional das tabelas no Lovable Cloud.
