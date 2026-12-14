@@ -27,7 +27,7 @@ export function ListenAndChoose({ exercise, onComplete, speechRate = .8, voiceNa
     setChosen(value);
     const correct = compareExerciseAnswer(exercise.answer, value);
     setResult(correct);
-    onComplete({ correct, answer: value, score: correct ? 100 : 0 });
+    onComplete({ correct, answer: value, score: correct ? 100 : 0, expectedAnswer: exercise.prompt_en, translation: exercise.translation_pt });
   }
   return <div className="space-y-4">
     <p className="text-sm text-muted-foreground">{exercise.instruction_pt}</p>
@@ -109,10 +109,10 @@ export function MinimalPairs({ exercise, onComplete, onAttempt, voiceName }: Exe
   const [round,setRound]=useState(0);const [chosen,setChosen]=useState('');const [done,setDone]=useState(false);const [played,setPlayed]=useState(false);const [message,setMessage]=useState('');
   const pair=pairs[round]!;
   const speech=useSpeech(.75,voiceName);const recognition=useRecognition();
-  function choose(value:string){if(done||!played)return;setChosen(value);if(value!==pair.answer){onAttempt?.({correct:false,answer:value,score:0});setMessage('Essa não. Compare a vogal curta e a vogal longa e tente novamente.');setChosen('');setPlayed(false);}}
+  function choose(value:string){if(done||!played)return;setChosen(value);if(value!==pair.answer){onAttempt?.({correct:false,answer:value,score:0,expectedAnswer:pair.answer,translation:pair.right_pt});setMessage('Essa não. Compare a vogal curta e a vogal longa e tente novamente.');setChosen('');setPlayed(false);}}
   function verifyVoice(){
     const ok=compareExerciseAnswer(pair.answer,recognition.transcript);
-    if(!ok){onAttempt?.({correct:false,answer:recognition.transcript,score:0});setMessage('A palavra falada ficou diferente. Ouça o modelo e tente novamente.');recognition.reset();return;}
+    if(!ok){onAttempt?.({correct:false,answer:recognition.transcript,score:0,expectedAnswer:pair.answer,translation:pair.right_pt});setMessage('A palavra falada ficou diferente. Ouça o modelo e tente novamente.');recognition.reset();return;}
     const next=round+1;onAttempt?.({correct:true,answer:recognition.transcript,score:100});
     if(next>=pairs.length){setDone(true);onComplete({correct:true,answer:'6 pares ouvidos e repetidos corretamente',score:100});setMessage('Excelente! Você praticou os seis pares de sons.');}
     else{setRound(next);setChosen('');setPlayed(false);recognition.reset();setMessage('Muito bem! Próximo par.');}
@@ -140,7 +140,7 @@ export function NumbersAndSpelling({ exercise, onComplete, onAttempt, speechRate
   const [round,setRound]=useState(0);const [answer,setAnswer]=useState('');const [message,setMessage]=useState('');const [done,setDone]=useState(false);const speech=useSpeech(speechRate,voiceName);const task=tasks[round]!;
   function check(){
     const ok=compareExerciseAnswer(task.answer,answer);
-    if(!ok){onAttempt?.({correct:false,answer,score:0});setMessage('Ainda não. Confira os números, a ordem e os separadores e tente novamente.');return;}
+    if(!ok){onAttempt?.({correct:false,answer,score:0,expectedAnswer:task.answer,translation:task.pt});setMessage('Ainda não. Confira os números, a ordem e os separadores e tente novamente.');return;}
     const next=round+1;onAttempt?.({correct:true,answer,score:100});
     if(next>=tasks.length){setDone(true);onComplete({correct:true,answer:'Números, horário, IP, código e alfabeto NATO concluídos',score:100});setMessage('Muito bem! Você concluiu os cinco desafios.');}
     else{setRound(next);setAnswer('');setMessage('Correto! Próximo desafio.');}
