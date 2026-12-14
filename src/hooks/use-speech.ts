@@ -10,7 +10,7 @@ export function useSpeech(defaultRate = 0.8, defaultVoiceName = '') {
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [supported, setSupported] = useState(false);
   const [activeWord, setActiveWord] = useState('');
-  const keepAlive = useRef<ReturnType<typeof setInterval> | null>(null);
+  const keepAlive = useRef<number | null>(null);
   const utterances = useRef<SpeechSynthesisUtterance[]>([]);
 
   const stop = useCallback(() => {
@@ -58,9 +58,9 @@ export function useSpeech(defaultRate = 0.8, defaultVoiceName = '') {
     });
     keepAlive.current = window.setInterval(() => { if (window.speechSynthesis.speaking) { window.speechSynthesis.pause(); window.speechSynthesis.resume(); } }, 10000);
     utterances.current.forEach((utterance, index) => {
-      if (index > 0) { const previous = utterances.current[index - 1]; previous.addEventListener('end', () => window.setTimeout(() => window.speechSynthesis.speak(utterance), 180), { once: true }); }
+      if (index > 0) { const previous = utterances.current[index - 1]; previous?.addEventListener('end', () => window.setTimeout(() => window.speechSynthesis.speak(utterance), 180), { once: true }); }
     });
-    window.speechSynthesis.speak(utterances.current[0]);
+    const first = utterances.current[0]; if (first) window.speechSynthesis.speak(first);
   }, [defaultRate, defaultVoiceName, stop, voices]);
 
   const speakPortuguese = useCallback((text: string) => {
