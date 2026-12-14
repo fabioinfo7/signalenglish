@@ -9,7 +9,7 @@ export function compareExerciseAnswer(expected: string, actual: string): boolean
 
 export function createGap(sentence: string): { prompt: string; answer: string } {
   const words = sentence.trim().split(/\s+/);
-  const index = words.findIndex(word => /[a-z]/i.test(word));
+  const index = words.length > 1 ? 1 : words.findIndex(word => /[a-z]/i.test(word));
   if (index < 0) return { prompt: sentence, answer: '' };
   const answer = words[index]!.replace(/^[^a-z]+|[^a-z]+$/gi, '');
   words[index] = words[index]!.replace(/[a-z]+/i, '_____');
