@@ -98,14 +98,9 @@ export function WordOrder({ exercise, onComplete, speechRate = .8, voiceName, sh
 }
 
 export function MinimalPairs({ exercise, onComplete, onAttempt, voiceName }: ExerciseProps) {
-  const pairs=[
-    {left:'ship',right:'sheep',left_pt:'navio',right_pt:'ovelha',answer:'sheep'},
-    {left:'live',right:'leave',left_pt:'morar/viver',right_pt:'sair/deixar',answer:'leave'},
-    {left:'full',right:'fool',left_pt:'cheio',right_pt:'bobo',answer:'fool'},
-    {left:'think',right:'sink',left_pt:'pensar',right_pt:'pia/afundar',answer:'think'},
-    {left:'three',right:'free',left_pt:'três',right_pt:'livre/grátis',answer:'three'},
-    {left:'work',right:'walk',left_pt:'trabalho',right_pt:'caminhar',answer:'work'},
-  ];
+  const fallbackPair = {left:'ship',right:'sheep',left_pt:'navio',right_pt:'ovelha'};
+  const pairData = exercise.pair ?? fallbackPair;
+  const pairs = [{...pairData, answer: exercise.answer || pairData.right}];
   const [round,setRound]=useState(0);const [chosen,setChosen]=useState('');const [done,setDone]=useState(false);const [played,setPlayed]=useState(false);const [message,setMessage]=useState('');
   const pair=pairs[round]!;
   const speech=useSpeech(.75,voiceName);const recognition=useRecognition();
@@ -130,24 +125,18 @@ export function MinimalPairs({ exercise, onComplete, onAttempt, voiceName }: Exe
 }
 
 export function NumbersAndSpelling({ exercise, onComplete, onAttempt, speechRate = .8, voiceName, showTranslation }: ExerciseProps) {
-  const tasks=[
-    {prompt:'Digite o número que você ouviu.',en:'The room number is two zero four.',answer:'204',pt:'O número do quarto é 204.'},
-    {prompt:'Digite o horário que você ouviu.',en:'The meeting starts at seven thirty.',answer:'7:30',pt:'A reunião começa às 7h30.'},
-    {prompt:'Digite o endereço IP que você ouviu.',en:'The IP address is one nine two dot one six eight dot zero dot ten.',answer:'192.168.0.10',pt:'O endereço IP é 192.168.0.10.'},
-    {prompt:'Digite o código que você ouviu.',en:'The access code is four eight two six.',answer:'4826',pt:'O código de acesso é 4826.'},
-    {prompt:'Escreva as letras usando o alfabeto fonético NATO.',en:'Bravo, Alpha, Charlie.',answer:'BAC',pt:'As letras são B, A e C.'},
-  ];
-  const [round,setRound]=useState(0);const [answer,setAnswer]=useState('');const [message,setMessage]=useState('');const [done,setDone]=useState(false);const speech=useSpeech(speechRate,voiceName);const task=tasks[round]!;
+  const tasks=[{prompt:exercise.instruction_pt,en:exercise.prompt_en,answer:exercise.answer,pt:exercise.translation_pt}];
+  const [answer,setAnswer]=useState('');const [message,setMessage]=useState('');const [done,setDone]=useState(false);const speech=useSpeech(speechRate,voiceName);const task=tasks[0]!;
   function check(){
     const ok=compareExerciseAnswer(task.answer,answer);
     if(!ok){onAttempt?.({correct:false,answer,score:0,expectedAnswer:task.answer,translation:task.pt});setMessage('Ainda não. Confira os números, a ordem e os separadores e tente novamente.');return;}
-    const next=round+1;onAttempt?.({correct:true,answer,score:100,expectedAnswer:task.answer,translation:task.pt});
-    if(next>=tasks.length){setDone(true);onComplete({correct:true,answer:'Números, horário, IP, código e alfabeto NATO concluídos',score:100});setMessage('Muito bem! Você concluiu os cinco desafios.');}
-    else{setRound(next);setAnswer('');setMessage('Correto! Próximo desafio.');}
+    setDone(true);onAttempt?.({correct:true,answer,score:100,expectedAnswer:task.answer,translation:task.pt});
+    onComplete({correct:true,answer,score:100,expectedAnswer:task.answer,translation:task.pt});
+    setMessage('Muito bem! Resposta correta.');
   }
   return <div className="space-y-4">
     <p className="text-sm text-muted-foreground">{exercise.instruction_pt}</p>
-    <div className="flex items-center justify-between text-sm"><span>Desafio {round+1} de {tasks.length}</span><span className="text-muted-foreground">{task.prompt}</span></div>
+    <div className="flex items-center justify-between text-sm"><span>Desafio único</span><span className="text-muted-foreground">{task.prompt}</span></div>
     <Button className="w-full" onClick={()=>speech.speak(task.en)}><Headphones className="mr-2"/>Ouvir informação</Button>
     <Input value={answer} onChange={e=>setAnswer(e.target.value)} placeholder="Digite o número, horário, IP ou letras" disabled={done}/>
     <Button className="w-full" onClick={check} disabled={done||!answer.trim()}>Conferir resposta</Button>
