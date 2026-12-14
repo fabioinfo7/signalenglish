@@ -97,17 +97,64 @@ export function WordOrder({ exercise, onComplete, speechRate = .8, voiceName, sh
   return <div className="space-y-4"><p className="text-sm text-muted-foreground">{exercise.instruction_pt}</p><Button className="w-full" variant="outline" onClick={()=>speech.speak(exercise.answer)}><Volume2 className="mr-2"/>Ouvir frase correta</Button><div onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();if(dragged!==null)place(dragged);setDragged(null);}} className="flex min-h-16 flex-wrap gap-2 rounded-xl border border-dashed p-3">{placed.map(item=><button key={item.id} type="button" onClick={()=>!done&&remove(item.id)} className="rounded-lg bg-primary px-3 py-2 text-primary-foreground">{item.word}</button>)}{placed.length===0&&<span className="text-sm text-muted-foreground">Arraste ou toque nas palavras abaixo.</span>}</div><div className="flex flex-wrap gap-2">{remaining.map(item=><button key={item.id} type="button" draggable onDragStart={()=>setDragged(item.id)} onClick={()=>place(item.id)} disabled={done} className="flex items-center gap-1 rounded-lg border px-3 py-2 text-sm disabled:opacity-50"><GripVertical size={14}/>{item.word}</button>)}</div><Button className="w-full" onClick={check} disabled={done||placed.length!== (exercise.words??exercise.answer.split(/\s+/)).length}>Conferir ordem</Button><ResultMessage correct={correct} message={correct?'Frase organizada corretamente!':'A ordem correta é: '+exercise.answer}/><Translation text={exercise.translation_pt} show={showTranslation}/></div>;
 }
 
-export function MinimalPairs({ exercise, onComplete, voiceName }: ExerciseProps) {
-  const pair=exercise.pair??{left:'ship',right:'sheep',left_pt:'navio',right_pt:'ovelha'};const speech=useSpeech(.75,voiceName);const recognition=useRecognition();const [chosen,setChosen]=useState('');const [done,setDone]=useState(false);const [message,setMessage]=useState('');const [played,setPlayed]=useState(false);
-  function choose(value:string){if(done)return;setChosen(value);if(!compareExerciseAnswer(exercise.answer,value)){setDone(true);setMessage('Não foi essa palavra. Compare o som curto e o som longo.');onComplete({correct:false,answer:value,score:0});}}
-  function verifyVoice(){const ok=compareExerciseAnswer(chosen,recognition.transcript);setDone(true);setMessage(ok?'Boa pronúncia! Você diferenciou o som.':'A palavra falada ficou diferente. Ouça mais uma vez e pratique.');onComplete({correct:ok,answer:recognition.transcript,score:ok?100:0});}
-  return <div className="space-y-4"><p className="text-sm text-muted-foreground">{exercise.instruction_pt}</p><Button className="w-full" onClick={()=>{speech.speak(exercise.answer);setPlayed(true);}}><Headphones className="mr-2"/>Ouvir palavra do desafio</Button><div className="grid grid-cols-2 gap-2">{[pair.left,pair.right].map(word=><Button key={word} variant="outline" onClick={()=>speech.speak(word)}><Volume2 className="mr-2"/>{word}</Button>)}</div><p className="text-sm text-muted-foreground">Qual palavra foi dita?</p><div className="grid grid-cols-2 gap-2">{[pair.left,pair.right].map((word,index)=><Button key={word} variant={chosen===word?'default':'outline'} disabled={done||!played} onClick={()=>choose(word)}>{word}<span className="ml-2 text-xs opacity-70">{index===0?pair.left_pt:pair.right_pt}</span></Button>)}</div>{chosen&&chosen===exercise.answer&&!done&&<><p className="text-sm">Agora fale a palavra escolhida.</p><Button className="w-full" variant={recognition.listening?'destructive':'outline'} onClick={()=>recognition.listening?recognition.stop():recognition.start()}><Mic className="mr-2"/>{recognition.listening?'Parar microfone':'Falar palavra'}</Button><p className="text-sm">{recognition.transcript||recognition.interim}</p><Button className="w-full" onClick={verifyVoice} disabled={!recognition.transcript}>Conferir fala</Button></>}{message&&<p role="status" className="text-sm">{message}</p>}</div>;
+export function MinimalPairs({ exercise, onComplete, onAttempt, voiceName }: ExerciseProps) {
+  const pairs=[
+    {left:'ship',right:'sheep',left_pt:'navio',right_pt:'ovelha',answer:'sheep'},
+    {left:'live',right:'leave',left_pt:'morar/viver',right_pt:'sair/deixar',answer:'leave'},
+    {left:'full',right:'fool',left_pt:'cheio',right_pt:'bobo',answer:'fool'},
+    {left:'think',right:'sink',left_pt:'pensar',right_pt:'pia/afundar',answer:'think'},
+    {left:'three',right:'free',left_pt:'três',right_pt:'livre/grátis',answer:'three'},
+    {left:'work',right:'walk',left_pt:'trabalho',right_pt:'caminhar',answer:'work'},
+  ];
+  const [round,setRound]=useState(0);const [chosen,setChosen]=useState('');const [done,setDone]=useState(false);const [played,setPlayed]=useState(false);const [message,setMessage]=useState('');
+  const pair=pairs[round]!;
+  const speech=useSpeech(.75,voiceName);const recognition=useRecognition();
+  function choose(value:string){if(done||!played)return;setChosen(value);if(value!==pair.answer){onAttempt?.({correct:false,answer:value,score:0});setMessage('Essa não. Compare a vogal curta e a vogal longa e tente novamente.');setChosen('');setPlayed(false);}}
+  function verifyVoice(){
+    const ok=compareExerciseAnswer(pair.answer,recognition.transcript);
+    if(!ok){onAttempt?.({correct:false,answer:recognition.transcript,score:0});setMessage('A palavra falada ficou diferente. Ouça o modelo e tente novamente.');recognition.reset();return;}
+    const next=round+1;onAttempt?.({correct:true,answer:recognition.transcript,score:100});
+    if(next>=pairs.length){setDone(true);onComplete({correct:true,answer:'6 pares ouvidos e repetidos corretamente',score:100});setMessage('Excelente! Você praticou os seis pares de sons.');}
+    else{setRound(next);setChosen('');setPlayed(false);recognition.reset();setMessage('Muito bem! Próximo par.');}
+  }
+  return <div className="space-y-4">
+    <p className="text-sm text-muted-foreground">{exercise.instruction_pt}</p>
+    <div className="flex items-center justify-between text-sm"><span>Par {round+1} de {pairs.length}</span><span>{pair.left_pt} × {pair.right_pt}</span></div>
+    <Button className="w-full" onClick={()=>{speech.speak(pair.answer);setPlayed(true);}}><Headphones className="mr-2"/>Ouvir palavra do desafio</Button>
+    <div className="grid grid-cols-2 gap-2">{[pair.left,pair.right].map(word=><Button key={word} variant="outline" onClick={()=>speech.speak(word)}><Volume2 className="mr-2"/>{word}</Button>)}</div>
+    <p className="text-sm text-muted-foreground">Qual palavra foi dita?</p>
+    <div className="grid grid-cols-2 gap-2">{[pair.left,pair.right].map((word,index)=><Button key={word} variant={chosen===word?'default':'outline'} disabled={done||!played} onClick={()=>choose(word)}>{word}<span className="ml-2 text-xs opacity-70">{index===0?pair.left_pt:pair.right_pt}</span></Button>)}</div>
+    {chosen===pair.answer&&!done&&<><p className="text-sm">Agora fale a palavra em voz alta.</p><Button className="w-full" variant={recognition.listening?'destructive':'outline'} onClick={()=>recognition.listening?recognition.stop():recognition.start()}><Mic className="mr-2"/>{recognition.listening?'Parar microfone':'Falar palavra'}</Button><p className="text-sm">{recognition.transcript||recognition.interim}</p><Button className="w-full" onClick={verifyVoice} disabled={!recognition.transcript}>Conferir fala</Button></>}
+    {message&&<p role="status" className="text-sm">{message}</p>}
+  </div>;
 }
 
-export function NumbersAndSpelling({ exercise, onComplete, speechRate = .8, voiceName, showTranslation }: ExerciseProps) {
-  const speech=useSpeech(speechRate,voiceName);const [answer,setAnswer]=useState('');const [done,setDone]=useState(false);const [correct,setCorrect]=useState<boolean|null>(null);
-  function check(){const ok=compareExerciseAnswer(exercise.answer,answer);setCorrect(ok);setDone(true);onComplete({correct:ok,answer,score:ok?100:0});}
-  return <div className="space-y-4"><p className="text-sm text-muted-foreground">{exercise.instruction_pt}</p><Button className="w-full" onClick={()=>speech.speak(exercise.prompt_en)}><Headphones className="mr-2"/>Ouvir informação</Button><Input value={answer} onChange={e=>setAnswer(e.target.value)} placeholder="Digite o número, horário, IP ou letras" disabled={done}/><Button className="w-full" onClick={check} disabled={done||!answer.trim()}>Conferir resposta</Button><ResultMessage correct={correct} message={correct?'Correto! Você entendeu a informação.':'Resposta esperada: '+exercise.answer}/><Translation text={exercise.translation_pt} show={showTranslation}/><p className="text-xs text-muted-foreground">Alfabeto NATO: Alpha, Bravo, Charlie, Delta, Echo, Foxtrot…</p></div>;
+export function NumbersAndSpelling({ exercise, onComplete, onAttempt, speechRate = .8, voiceName, showTranslation }: ExerciseProps) {
+  const tasks=[
+    {prompt:'Digite o número que você ouviu.',en:'The room number is two zero four.',answer:'204',pt:'O número do quarto é 204.'},
+    {prompt:'Digite o horário que você ouviu.',en:'The meeting starts at seven thirty.',answer:'7:30',pt:'A reunião começa às 7h30.'},
+    {prompt:'Digite o endereço IP que você ouviu.',en:'The IP address is one nine two dot one six eight dot zero dot ten.',answer:'192.168.0.10',pt:'O endereço IP é 192.168.0.10.'},
+    {prompt:'Digite o código que você ouviu.',en:'The access code is four eight two six.',answer:'4826',pt:'O código de acesso é 4826.'},
+    {prompt:'Escreva as letras usando o alfabeto fonético NATO.',en:'Bravo, Alpha, Charlie.',answer:'BAC',pt:'As letras são B, A e C.'},
+  ];
+  const [round,setRound]=useState(0);const [answer,setAnswer]=useState('');const [message,setMessage]=useState('');const [done,setDone]=useState(false);const speech=useSpeech(speechRate,voiceName);const task=tasks[round]!;
+  function check(){
+    const ok=compareExerciseAnswer(task.answer,answer);
+    if(!ok){onAttempt?.({correct:false,answer,score:0});setMessage('Ainda não. Confira os números, a ordem e os separadores e tente novamente.');return;}
+    const next=round+1;onAttempt?.({correct:true,answer,score:100});
+    if(next>=tasks.length){setDone(true);onComplete({correct:true,answer:'Números, horário, IP, código e alfabeto NATO concluídos',score:100});setMessage('Muito bem! Você concluiu os cinco desafios.');}
+    else{setRound(next);setAnswer('');setMessage('Correto! Próximo desafio.');}
+  }
+  return <div className="space-y-4">
+    <p className="text-sm text-muted-foreground">{exercise.instruction_pt}</p>
+    <div className="flex items-center justify-between text-sm"><span>Desafio {round+1} de {tasks.length}</span><span className="text-muted-foreground">{task.prompt}</span></div>
+    <Button className="w-full" onClick={()=>speech.speak(task.en)}><Headphones className="mr-2"/>Ouvir informação</Button>
+    <Input value={answer} onChange={e=>setAnswer(e.target.value)} placeholder="Digite o número, horário, IP ou letras" disabled={done}/>
+    <Button className="w-full" onClick={check} disabled={done||!answer.trim()}>Conferir resposta</Button>
+    {message&&<p role="status" className="text-sm">{message}</p>}
+    <Translation text={task.pt} show={showTranslation}/>
+    <p className="text-xs text-muted-foreground">Alfabeto NATO: Alpha, Bravo, Charlie, Delta, Echo, Foxtrot…</p>
+  </div>;
 }
 
 export function VarietyListening({ exercise, onComplete, speechRate = .8, voiceName, showTranslation }: ExerciseProps) {
