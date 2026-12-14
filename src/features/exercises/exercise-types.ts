@@ -33,7 +33,8 @@ export type ExerciseResult = {
 
 export type ExerciseProps = {
   exercise: ExerciseData;
-  onComplete: (result: ExerciseResult) => void;\n  onAttempt?: (result: ExerciseResult) => void;
+  onComplete: (result: ExerciseResult) => void;
+  onAttempt?: (result: ExerciseResult) => void;
   speechRate?: number;
   voiceName?: string;
   showTranslation?: boolean;
