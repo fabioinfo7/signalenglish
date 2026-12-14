@@ -66,7 +66,6 @@ export function LessonPlayer({ lesson, userId, speechRate, voiceName, showTransl
     setCheckedDictation(previous=>previous.includes(index)?previous:[...previous,index]);
   }
   function setPractice(key:string,score:number){setPracticeScores(previous=>({...previous,[key]:score}));}
-  const speakLines = (items: LessonPhrase[]) => speech.speak(items.map(item=>item.en).join(' '));
   const renderPractice = (key:string,target:string,translation:string) => <div className="space-y-2"><PronunciationPractice target={target} translation={translation} rate={speechRate} voiceName={voiceName} showTranslation={showTranslation} readFeedbackAloud={readFeedbackAloud} onScore={score=>setPractice(key,score)}/>{practiceScores[key]!==undefined&&<p className="text-sm text-primary">Resultado registrado nesta etapa: {practiceScores[key]} pontos.</p>}</div>;
   return <main className="mx-auto max-w-4xl space-y-5 pb-28">
     <div className="flex items-center justify-between gap-3"><Button variant="ghost" onClick={onBack}><ArrowLeft/>Voltar às aulas</Button><span className="text-xs text-muted-foreground">{lesson.est_minutes} min · A1</span></div>
