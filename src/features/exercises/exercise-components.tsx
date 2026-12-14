@@ -130,7 +130,7 @@ export function NumbersAndSpelling({ exercise, onComplete, onAttempt, speechRate
   function check(){
     const ok=compareExerciseAnswer(task.answer,answer);
     if(!ok){onAttempt?.({correct:false,answer,score:0,expectedAnswer:task.answer,translation:task.pt});setMessage('Ainda não. Confira os números, a ordem e os separadores e tente novamente.');return;}
-    setDone(true);onAttempt?.({correct:true,answer,score:100,expectedAnswer:task.answer,translation:task.pt});
+    setDone(true);
     onComplete({correct:true,answer,score:100,expectedAnswer:task.answer,translation:task.pt});
     setMessage('Muito bem! Resposta correta.');
   }
