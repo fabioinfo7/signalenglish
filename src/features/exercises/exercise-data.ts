@@ -1,4 +1,4 @@
-import { parseLessonContent, type LessonContent } from '@/features/lessons/lesson-types';
+import { parseLessonContent } from '@/features/lessons/lesson-types';
 import type { Json } from '@/integrations/supabase/types';
 import type { ExerciseData } from './exercise-types';
 import { createGap, scrambleWords } from './exercise-utils';
@@ -25,7 +25,8 @@ export function buildExercisesFromLesson(value: Json): ExerciseData[] {
   if (!lesson) return buildFallbackExercises();
   const firstDialogue = lesson.listening.dialogue[0];
   const secondDialogue = lesson.listening.dialogue[1] ?? firstDialogue;
-  const firstChunk = lesson.chunks.items[0] ?? lesson.shadowing.items[0];
+  const fallbackPhrase = { en: 'I need help, please.', pt: 'Eu preciso de ajuda, por favor.' };
+  const firstChunk = lesson.chunks.items[0] ?? lesson.shadowing.items[0] ?? fallbackPhrase;
   const shadow = lesson.shadowing.items[0] ?? firstChunk;
   const dictation = lesson.dictation.sentences[0] ?? firstChunk;
   const dialogueText = lesson.listening.dialogue.map(line => line.en).join(' ');
