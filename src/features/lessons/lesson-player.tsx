@@ -55,8 +55,12 @@ export function LessonPlayer({ lesson, userId, speechRate, voiceName, showTransl
   async function finishLesson() {
     if (!allScores.every(value=>value!==null)) { toast.error('Conclua todas as etapas antes de finalizar.'); return; }
     setSaving(true);
+    const {data:previousProgress,error:readProgressError}=await supabase.from('lesson_progress').select('status,score').eq('user_id',userId).eq('lesson_id',lesson.id).maybeSingle();
+    if(readProgressError){setSaving(false);toast.error('Não foi possível conferir seu progresso antes de concluir. Tente novamente.');return;}
+    const alreadyPassed=previousProgress?.status==='completed'&&(previousProgress.score??0)>=70;
     const {error}=await supabase.from('lesson_progress').upsert({user_id:userId,lesson_id:lesson.id,status:'completed',score:averageScore,completed_at:new Date().toISOString()},{onConflict:'user_id,lesson_id'});
     if(error){setSaving(false);toast.error('Não foi possível salvar sua conclusão. Tente novamente.');return;}
+    if(!alreadyPassed&&averageScore>=70){const {error:xpError}=await supabase.from('study_sessions').insert({user_id:userId,minutes:lesson.est_minutes,xp:content.closing.xp,kind:'lesson'});if(xpError)toast.error('A aula foi concluída, mas não foi possível registrar seus pontos de experiência.');}
     const fronts=content.closing.cards.map(card=>card.front);
     if(fronts.length){
       const {data:existing,error:readError}=await supabase.from('srs_cards').select('front').eq('user_id',userId).in('front',fronts);
