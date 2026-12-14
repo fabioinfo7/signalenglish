@@ -17,10 +17,30 @@ const TYPES = new Set([
 function validExercise(value: unknown): boolean {
   if (!value || typeof value !== "object") return false;
   const item = value as Record<string, unknown>;
-  return typeof item.id === "string" && TYPES.has(String(item.type)) &&
-    typeof item.title_pt === "string" && typeof item.instruction_pt === "string" &&
-    typeof item.prompt_en === "string" && typeof item.translation_pt === "string" &&
-    typeof item.answer === "string" && item.answer.length > 0;
+  if (typeof item.id !== "string" || !item.id || !TYPES.has(String(item.type)) ||
+    typeof item.title_pt !== "string" || !item.title_pt.trim() ||
+    typeof item.instruction_pt !== "string" || !item.instruction_pt.trim() ||
+    typeof item.prompt_en !== "string" || !item.prompt_en.trim() || item.prompt_en.length > 500 ||
+    typeof item.translation_pt !== "string" || item.translation_pt.length > 500 ||
+    typeof item.answer !== "string" || !item.answer.trim() || item.answer.length > 240) return false;
+  if (item.type === "listen-and-choose") {
+    return Array.isArray(item.options) && item.options.length >= 2 && item.options.length <= 6 &&
+      item.options.every(option => typeof option === "string" && option.trim()) && item.options.includes(item.answer);
+  }
+  if (item.type === "word-order") {
+    return Array.isArray(item.words) && item.words.length >= 2 && item.words.length <= 20 &&
+      item.words.every(word => typeof word === "string" && word.trim());
+  }
+  if (item.type === "minimal-pairs") {
+    if (!item.pair || typeof item.pair !== "object") return false;
+    const pair = item.pair as Record<string, unknown>;
+    return ["left","right","left_pt","right_pt"].every(key =>
+      typeof pair[key] === "string" && (pair[key] as string).trim()) &&
+      (item.answer === pair.left || item.answer === pair.right);
+  }
+  if (item.type === "numbers-spelling") return typeof item.category === "string" && !!item.category.trim();
+  if (item.type === "ab-loop") return item.prompt_en.length <= 180;
+  return true;
 }
 
 async function askLovable(system: string, user: string, maxTokens: number) {
@@ -53,7 +73,7 @@ Deno.serve(async (req: Request) => {
       const seeds = Array.isArray(body.seeds) ? body.seeds.filter(validExercise).slice(0, 12) : [];
       if (seeds.length < 4) return json({ error: "At least four valid exercise seeds are required" }, 400);
       const count = Math.min(8, Math.max(4, Number(body.count) || 8));
-      const system = `Você é um professor de inglês para brasileiros iniciantes A1/A2. Crie exercícios realmente variados, claros e pedagógicos. Não faça apenas paráfrases repetitivas. Varie contexto, vocabulário e estrutura gramatical sem sair do nível. Preserve exatamente os tipos permitidos e o formato de dados. Não invente explicações incorretas. Retorne SOMENTE JSON válido no formato {"exercises":[...]}. Cada item deve ter id, type, title_pt, instruction_pt, prompt_en, translation_pt, answer. Para listen-and-choose inclua options com 4 alternativas e uma correta. Para word-order inclua words embaralhadas. Para fill-the-gap, prompt_en deve conter _____ e answer apenas a palavra ausente. Para minimal-pairs inclua pair {left,right,left_pt,right_pt} e answer. Nos outros tipos mantenha os campos opcionais apropriados. Cada exercício deve ter resposta verificável localmente. Não gere exercícios de fala livre que exijam correção subjetiva.`;
+      const system = `Você é um professor de inglês para brasileiros iniciantes A1/A2. Crie exercícios realmente variados, claros e pedagógicos. Não faça apenas paráfrases repetitivas. Varie contexto, vocabulário e estrutura gramatical sem sair do nível. Preserve exatamente os tipos permitidos e o formato de dados. Não invente explicações incorretas. Retorne SOMENTE JSON válido no formato {"exercises":[...]}. Cada item deve ter id, type, title_pt, instruction_pt, prompt_en, translation_pt, answer. Para listen-and-choose inclua options com 4 alternativas e uma correta. Para word-order inclua words embaralhadas. Para fill-the-gap, prompt_en deve conter _____ e answer apenas a palavra ausente. Para minimal-pairs inclua pair {left,right,left_pt,right_pt} e answer igual a left ou right. Para numbers-spelling inclua category e crie um único desafio coerente entre prompt_en, answer e translation_pt. Para ab-loop limite prompt_en a 180 caracteres. Nos outros tipos mantenha os campos opcionais apropriados. Cada exercício deve ter resposta verificável localmente. Não gere exercícios de fala livre que exijam correção subjetiva.`;
       const user = JSON.stringify({ count, seeds });
       const result = await askLovable(system, user, 5000);
       const exercises = Array.isArray(result?.exercises) ? result.exercises.filter(validExercise).slice(0, count) : [];
