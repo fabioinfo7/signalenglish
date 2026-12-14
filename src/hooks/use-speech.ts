@@ -37,14 +37,14 @@ export function useSpeech(defaultRate = 0.8, defaultVoiceName = '') {
     if (!('speechSynthesis' in window)) { toast.error('Seu navegador não oferece leitura de voz. Recomendamos Chrome ou Edge.'); return; }
     const clean = text.trim(); if (!clean) return;
     stop();
-    const rate = Math.min(1.1, Math.max(0.5, options.rate ?? defaultRate));
+    const rate = Math.min(1.2, Math.max(0.5, options.rate ?? defaultRate));
     const selected = voices.find(v => v.name === (options.voiceName ?? defaultVoiceName));
     const chunks = clean.match(/[^.!?]+[.!?]+|[^.!?]+$/g) ?? [clean];
     let globalOffset = 0;
     utterances.current = chunks.map((chunk, index) => {
       const spokenChunk = chunk.trim();
       const utterance = new SpeechSynthesisUtterance(spokenChunk);
-      utterance.lang = 'en-US'; utterance.rate = rate;
+      utterance.lang = selected?.lang ?? 'en-US'; utterance.rate = rate;
       if (selected) utterance.voice = selected;
       const offset = clean.indexOf(chunk, globalOffset); globalOffset = Math.max(globalOffset, offset + chunk.length);
       utterance.onboundary = event => {
