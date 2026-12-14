@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildLocalAdaptiveBatch } from '@/features/exercises/adaptive-exercises';
+import { buildLocalAdaptiveBatch, isValidAdaptiveExercise } from '@/features/exercises/adaptive-exercises';
 import type { ExerciseData } from '@/features/exercises/exercise-types';
 
 const seeds: ExerciseData[] = [
@@ -23,8 +23,35 @@ describe('geração adaptativa local', () => {
   it('mantém tipos e respostas verificáveis localmente', () => {
     const batch = buildLocalAdaptiveBatch(seeds);
     expect(batch.every(item => item.answer.length > 0)).toBe(true);
+    expect(batch.every(isValidAdaptiveExercise)).toBe(true);
     expect(batch.every(item => seeds.some(seed => seed.type === item.type))).toBe(true);
     const listening = batch.find(item => item.type === 'listen-and-choose');
     expect(listening?.options).toContain(listening?.answer);
+  });
+});
+
+
+describe('validação de exercícios adaptativos', () => {
+  it('rejeita exercícios que não trazem os dados exigidos pelo componente', () => {
+    expect(isValidAdaptiveExercise(seeds[0])).toBe(true);
+    expect(isValidAdaptiveExercise({ ...seeds[0]!, options: undefined })).toBe(false);
+    expect(isValidAdaptiveExercise({ ...seeds[2], words: undefined })).toBe(false);
+    expect(isValidAdaptiveExercise({
+      ...seeds[0], id: 'pair', type: 'minimal-pairs', answer: 'sheep',
+      pair: { left: 'ship', right: 'sheep', left_pt: 'navio', right_pt: 'ovelha' },
+    })).toBe(true);
+    expect(isValidAdaptiveExercise({
+      ...seeds[0], id: 'pair-invalid', type: 'minimal-pairs', answer: 'boat',
+      pair: { left: 'ship', right: 'sheep', left_pt: 'navio', right_pt: 'ovelha' },
+    })).toBe(false);
+  });
+
+  it('aceita desafio de números apenas com categoria definida', () => {
+    expect(isValidAdaptiveExercise({
+      ...seeds[1]! id: 'number', type: 'numbers-spelling', category: 'number',
+    })).toBe(true);
+    expect(isValidAdaptiveExercise({
+      ...seeds[1], id: 'number-invalid', type: 'numbers-spelling',
+    })).toBe(false);
   });
 });
