@@ -19,5 +19,5 @@ export function createGap(sentence: string): { prompt: string; answer: string } 
 export function scrambleWords(sentence: string): string[] {
   const words = sentence.trim().split(/\s+/);
   return words.map((word, index) => ({ word, sort: (index * 7 + 3) % words.length }))
-    .sort((a, b) => b.sort - a.sort).map(item => item.word);
+    .toSorted((a, b) => b.sort - a.sort).map(item => item.word);
 }

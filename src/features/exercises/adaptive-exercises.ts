@@ -14,6 +14,10 @@ export type AdaptiveFeedback = {
 
 const CACHE_VERSION = 'v1';
 const CACHE_PREFIX = 'signalenglish:adaptive:';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
 const batchCache = new Map<string, ExerciseData[]>();
 let aiCooldownUntil = 0;
 
@@ -38,9 +42,12 @@ function readCache(key: string): ExerciseData[] | null {
     const value = sessionStorage.getItem(key);
     if (!value) return null;
     const parsed: unknown = JSON.parse(value);
-    if (Array.isArray(parsed) && parsed.length >= 4 && parsed.every(isValidAdaptiveExercise)) {
-      batchCache.set(key, parsed);
-      return parsed;
+    if (Array.isArray(parsed)) {
+      const valid = parsed.filter(isValidAdaptiveExercise);
+      if (valid.length >= 4 && valid.length === parsed.length) {
+        batchCache.set(key, valid);
+        return valid;
+      }
     }
   } catch { /* Storage is optional; local generation remains available. */ }
   return null;
@@ -52,10 +59,10 @@ function writeCache(key: string, exercises: ExerciseData[]) {
 }
 
 export function isValidAdaptiveExercise(value: unknown): value is ExerciseData {
-  if (!value || typeof value !== 'object') return false;
-  const item = value as Partial<ExerciseData>;
+  if (!isRecord(value)) return false;
+  const item = value;
   const types = ['listen-and-choose','dictation','speed-ladder','shadowing','fill-the-gap','word-order','minimal-pairs','numbers-spelling','variety-listening','ab-loop'];
-  if (typeof item.id !== 'string' || !item.id || !types.includes(item.type ?? '') ||
+  if (typeof item.id !== 'string' || !item.id || typeof item.type !== 'string' || !types.includes(item.type) ||
     typeof item.title_pt !== 'string' || !item.title_pt.trim() ||
     typeof item.instruction_pt !== 'string' || !item.instruction_pt.trim() ||
     typeof item.prompt_en !== 'string' || !item.prompt_en.trim() || item.prompt_en.length > 500 ||
@@ -72,10 +79,12 @@ export function isValidAdaptiveExercise(value: unknown): value is ExerciseData {
       item.words.every(word => typeof word === 'string' && word.trim().length > 0);
   }
   if (item.type === 'minimal-pairs') {
-    if (!item.pair || typeof item.pair !== 'object') return false;
-    const pair = item.pair as Record<string, unknown>;
-    return ['left','right','left_pt','right_pt'].every(key =>
-      typeof pair[key] === 'string' && (pair[key] as string).trim().length > 0) &&
+    if (!isRecord(item.pair)) return false;
+    const pair = item.pair;
+    return ['left','right','left_pt','right_pt'].every(key => {
+      const part = pair[key];
+      return typeof part === 'string' && part.trim().length > 0;
+    }) &&
       (item.answer === pair.left || item.answer === pair.right);
   }
   if (item.type === 'numbers-spelling') return typeof item.category === 'string' && item.category.trim().length > 0;
@@ -103,14 +112,15 @@ export function buildLocalAdaptiveBatch(seeds: ExerciseData[]): ExerciseData[] {
   });
 }
 
-async function invokeWithTimeout<T>(body: Record<string, unknown>, timeoutMs = 9000): Promise<T> {
+async function invokeWithTimeout(body: Record<string, unknown>, timeoutMs = 9000): Promise<unknown> {
   let timeoutId: number | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timeoutId = window.setTimeout(() => reject(new Error('AI request timeout')), timeoutMs);
   });
   const request = supabase.functions.invoke('adaptive-exercises', { body }).then(({ data, error }) => {
     if (error) throw error;
-    return data as T;
+    const result: unknown = data;
+    return result;
   });
   try {
     return await Promise.race([request, timeout]);
@@ -131,14 +141,15 @@ export async function getAdaptiveExerciseBatch(
   if (Date.now() < aiCooldownUntil || !seeds.length) return { exercises: fallback, source: 'local' };
 
   try {
-    const data = await invokeWithTimeout<{ exercises?: unknown }>({
+    const data = await invokeWithTimeout({
       action: 'generate',
       lessonId: lessonId ?? null,
       count: 8,
       seeds: seeds.slice(0, 12).map(({ id, type, title_pt, instruction_pt, prompt_en, translation_pt, answer, options, words, pair, voice_text, category }) =>
         ({ id, type, title_pt, instruction_pt, prompt_en, translation_pt, answer, options, words, pair, voice_text, category })),
     });
-    const exercises = Array.isArray(data?.exercises) ? data.exercises.filter(isValidAdaptiveExercise).slice(0, 8) : [];
+    if (!isRecord(data) || !Array.isArray(data.exercises)) throw new Error('AI returned an invalid exercise batch');
+    const exercises = data.exercises.filter(isValidAdaptiveExercise).slice(0, 8);
     if (exercises.length < 4) throw new Error('AI returned an incomplete exercise batch');
     writeCache(key, exercises);
     return { exercises, source: 'ai' };
@@ -171,12 +182,12 @@ export async function getAdaptiveSessionFeedback(results: ExerciseResult[]): Pro
   const mistakes = results.filter(item => !item.correct);
   if (!mistakes.length || Date.now() < aiCooldownUntil) return fallback;
   try {
-    const data = await invokeWithTimeout<Partial<AdaptiveFeedback>>({
+    const data = await invokeWithTimeout({
       action: 'feedback',
       results: results.slice(0, 12).map(({ correct, score, answer, expectedAnswer, translation }) =>
         ({ correct, score, answer: answer.slice(0, 160), expectedAnswer: expectedAnswer?.slice(0, 160), translation: translation?.slice(0, 160) })),
     }, 7000);
-    if (typeof data?.summary !== 'string' || typeof data?.nextStep !== 'string') throw new Error('Invalid feedback');
+    if (!isRecord(data) || typeof data.summary !== 'string' || typeof data.nextStep !== 'string') throw new Error('Invalid feedback');
     return {
       headline: typeof data.headline === 'string' ? data.headline : fallback.headline,
       summary: data.summary.slice(0, 500),

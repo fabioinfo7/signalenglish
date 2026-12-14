@@ -13,6 +13,11 @@ import { pageHead } from '@/lib/page-head';
 
 type Conversation = Tables<'conversations'>;
 type ChatMessage = Tables<'messages'>;
+const EMPTY_CONVERSATIONS: Conversation[] = [];
+
+function correctionFor(message: ChatMessage) {
+  return parseTutorReply({ reply: 'ok', correction: message.correction })?.correction ?? null;
+}
 
 export const Route = createFileRoute('/_authenticated/professor')({
   head: () => pageHead('Seu professor'),
@@ -35,16 +40,17 @@ function Page() {
       const { data, error } = await supabase.from('conversations')
         .select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(20);
       if (error) throw new Error('Não foi possível carregar suas conversas.');
-      return data as Conversation[];
+      return data;
     },
   });
 
-  const conversations = conversationsQuery.data ?? [];
+  const conversations = conversationsQuery.data ?? EMPTY_CONVERSATIONS;
   const selectedConversation = conversations.find(item => item.id === conversationId);
 
   useEffect(() => {
-    if (!conversationId && !creatingNew && conversations.length) {
-      setConversationId(conversations[0]!.id);
+    const firstConversation = conversations[0];
+    if (!conversationId && !creatingNew && firstConversation) {
+      setConversationId(firstConversation.id);
     }
   }, [conversationId, creatingNew, conversations]);
 
@@ -56,7 +62,7 @@ function Page() {
         .select('*').eq('conversation_id', conversationId)
         .order('created_at', { ascending: true }).limit(100);
       if (error) throw new Error('Não foi possível carregar as mensagens.');
-      return data as ChatMessage[];
+      return data;
     },
   });
 
@@ -146,10 +152,6 @@ function Page() {
     } finally {
       setSending(false);
     }
-  }
-
-  function correctionFor(message: ChatMessage) {
-    return parseTutorReply({ reply: 'ok', correction: message.correction })?.correction ?? null;
   }
 
   return <main className="mx-auto max-w-3xl space-y-5 p-4 pb-24">

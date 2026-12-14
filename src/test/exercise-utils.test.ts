@@ -16,6 +16,6 @@ describe('exercise answer helpers', () => {
   });
   it('scrambles words without losing any token', () => {
     const words = scrambleWords('I work offshore.');
-    expect([...words].sort()).toEqual(['I', 'offshore.', 'work'].sort());
+    expect([...words].toSorted()).toEqual(['I', 'offshore.', 'work'].toSorted());
   });
 });

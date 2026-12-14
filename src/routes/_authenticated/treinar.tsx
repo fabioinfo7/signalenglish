@@ -33,7 +33,7 @@ function Page() {
       <div className="rounded-xl border p-3"><Mic className="mx-auto mb-1"/>Pronúncia</div>
       <div className="rounded-xl border p-3"><Volume2 className="mx-auto mb-1"/>Sotaques</div>
     </div>
-    {!lessonsQuery.isLoading && <ExerciseRunner exercises={exercises} userId={userId} lessonId={lesson?.id} speechRate={Number(profile.speech_rate)} voiceName={profile.voice_name??''} showTranslation={profile.show_pt_hints}/>}
+    {!lessonsQuery.isLoading && <ExerciseRunner exercises={exercises} userId={userId} lessonId={lesson?.id} speechRate={profile.speech_rate} voiceName={profile.voice_name??''} showTranslation={profile.show_pt_hints}/>}
     <p className="text-xs text-muted-foreground">O áudio é gerado pelas vozes instaladas no seu navegador. Para reconhecimento de fala, recomendamos Chrome ou Edge com o microfone liberado.</p>
   </main>;
 }
