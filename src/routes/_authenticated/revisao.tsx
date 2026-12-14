@@ -9,6 +9,7 @@ import { Progress } from '@/components/ui/progress';
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables } from '@/integrations/supabase/types';
 import { scheduleNextReview, type ReviewRating } from '@/features/review/srs';
+import { recordStudyStreak } from '@/features/progress/progress';
 import { pageHead } from '@/lib/page-head';
 
 type SrsCard = Tables<'srs_cards'>;
@@ -74,8 +75,22 @@ function Page() {
       setSaving(false);
       return;
     }
-    setReviewedIds(previous => [...previous, current.id]);
+    const nextReviewedIds = [...reviewedIds, current.id];
+    setReviewedIds(nextReviewedIds);
     setRevealed(false);
+    if (nextReviewedIds.length === cards.length) {
+      const { error: sessionError } = await supabase.from('study_sessions').insert({
+        user_id: userId,
+        kind: 'review',
+        minutes: Math.max(1, Math.ceil(nextReviewedIds.length / 10)),
+        xp: nextReviewedIds.length,
+      });
+      if (sessionError) toast.error('Revisão concluída, mas não foi possível registrar seus pontos.');
+      else {
+        try { await recordStudyStreak(userId); }
+        catch { toast.error('Revisão concluída, mas não foi possível atualizar sua sequência.'); }
+      }
+    }
     setSaving(false);
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['review-card-stats', userId] }),
