@@ -32,6 +32,10 @@ function readCard(value: Json | undefined): LessonCard | null {
   const back = readString(value['back']);
   return front !== null && back !== null ? { front, back } : null;
 }
+function phraseItems(items: Json[]): LessonPhrase[] {
+  return items.map(item => readPhrase(item)).filter((item): item is LessonPhrase => item !== null);
+}
+
 export function parseLessonContent(value: Json): LessonContent | null {
   if (!isRecord(value)) return null;
   const warmup = value['warmup']; const listening = value['listening'];
@@ -50,7 +54,6 @@ export function parseLessonContent(value: Json): LessonContent | null {
     const speaker = readString(item['speaker']); const en = readString(item['en']); const pt = readString(item['pt']);
     return speaker !== null && en !== null && pt !== null ? { speaker, en, pt } : null;
   }).filter((item): item is LessonLine => item !== null);
-  const phraseItems = (items: Json[]) => items.map(item => readPhrase(item)).filter((item): item is LessonPhrase => item !== null);
   const produceQuestionEn = readString(produce['question_en']); const produceQuestionPt = readString(produce['question_pt']);
   const produceTargetEn = readString(produce['target_en']); const produceTargetPt = readString(produce['target_pt']);
   const roleScenario = readString(roleplay['scenario_pt']); const rolePromptEn = readString(roleplay['prompt_en']);
