@@ -6,7 +6,7 @@ import { Slider } from '@/components/ui/slider';
 import { useSpeech } from '@/hooks/use-speech';
 import { useRecognition } from '@/hooks/use-recognition';
 import { usePronunciationScore } from '@/hooks/use-pronunciation-score';
-import { compareExerciseAnswer } from './exercise-utils';
+import { compareExerciseAnswer, normalizeExerciseAnswer } from './exercise-utils';
 import type { ExerciseProps } from './exercise-types';
 
 function Translation({ text, show = true }: { text: string; show?: boolean }) {
@@ -49,7 +49,7 @@ export function DictationExercise({ exercise, onComplete, speechRate = .8, voice
     <Input value={answer} onChange={e=>setAnswer(e.target.value)} placeholder="Digite a frase em inglês" disabled={checked}/>
     <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={()=>setAnswer(firstWord+' ')} disabled={checked}>Revelar primeira palavra</Button><Button onClick={check} disabled={checked||!answer.trim()}>Conferir resposta</Button></div>
     <ResultMessage correct={correct} message={correct?'Perfeito! Você escreveu a frase corretamente.':'Há diferenças entre sua resposta e a frase ouvida.'}/>
-    {checked&&!correct&&<p className="text-sm">Resposta esperada: <strong>{exercise.answer}</strong></p>}
+    {checked&&!correct&&<div className="space-y-2 rounded-lg bg-muted p-3"><p className="text-sm font-medium">Comparação palavra por palavra</p><p className="text-xs text-muted-foreground">Verde: palavra correta. Vermelho: palavra diferente ou faltando. Laranja: palavra extra.</p><div className="flex flex-wrap gap-1">{normalizeExerciseAnswer(exercise.answer).split(' ').map((word,index)=>{const heard=normalizeExerciseAnswer(answer).split(' ')[index];const ok=heard===word;return <span key={index} className={'rounded px-2 py-1 text-sm '+(ok?'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300':'bg-destructive/15 text-destructive')}>{word}{heard&&!ok?' ← '+heard:''}</span>;})}{normalizeExerciseAnswer(answer).split(' ').slice(normalizeExerciseAnswer(exercise.answer).split(' ').length).map((word,index)=><span key={'extra-'+index} className="rounded bg-orange-500/15 px-2 py-1 text-sm text-orange-700 dark:text-orange-300">{word} (extra)</span>)}</div><p className="text-sm">Frase correta: <strong>{exercise.answer}</strong></p></div>}
     <Translation text={exercise.translation_pt} show={showTranslation}/>
   </div>;
 }
@@ -57,7 +57,7 @@ export function DictationExercise({ exercise, onComplete, speechRate = .8, voice
 export function SpeedLadder({ exercise, onComplete, onAttempt, voiceName, showTranslation }: ExerciseProps) {
   const speech = useSpeech(.6, voiceName); const recognition=useRecognition(); const result=usePronunciationScore(exercise.answer,recognition.transcript,recognition.confidence);
   const rates=[.6,.8,1,1.15]; const [level,setLevel]=useState(0); const [message,setMessage]=useState(''); const [done,setDone]=useState(false);
-  function verify(){const ok=result.score>=78;if(ok&&level===rates.length-1){setDone(true);onComplete({correct:true,answer:recognition.transcript,score:result.score});setMessage('Excelente! Você chegou à velocidade final.');}else if(ok){onAttempt?.({correct:true,answer:recognition.transcript,score:result.score});setLevel(level+1);recognition.reset();setMessage('Muito bem! Vamos aumentar um pouco a velocidade.');}else{onAttempt?.({correct:false,answer:recognition.transcript,score:result.score});recognition.reset();setMessage('Ainda não ficou parecido. Ouça novamente e tente outra vez.');}}
+  function verify(){const ok=result.score>=78;if(ok&&level===rates.length-1){setDone(true);onComplete({correct:true,answer:recognition.transcript,score:result.score});setMessage('Excelente! Você chegou à velocidade final.');}else if(ok){onAttempt?.({correct:true,answer:recognition.transcript,score:result.score});setLevel(level+1);recognition.reset();setMessage('Muito bem! Vamos aumentar um pouco a velocidade.');}else{onAttempt?.({correct:false,answer:recognition.transcript,score:result.score});recognition.reset();setMessage(result.feedback||'Ainda não ficou parecido. Ouça novamente e tente outra vez.');}}
   return <div className="space-y-4">
     <p className="text-sm text-muted-foreground">{exercise.instruction_pt}</p>
     <div className="flex items-center justify-between rounded-xl bg-muted p-3"><span className="text-sm">Etapa {level+1} de 4</span><strong>{rates[level]?.toFixed(2)}×</strong></div>
@@ -109,7 +109,7 @@ export function MinimalPairs({ exercise, onComplete, onAttempt, voiceName }: Exe
   const [round,setRound]=useState(0);const [chosen,setChosen]=useState('');const [done,setDone]=useState(false);const [played,setPlayed]=useState(false);const [message,setMessage]=useState('');
   const pair=pairs[round]!;
   const speech=useSpeech(.75,voiceName);const recognition=useRecognition();
-  function choose(value:string){if(done||!played)return;setChosen(value);if(value!==pair.answer){onAttempt?.({correct:false,answer:value,score:0,expectedAnswer:pair.answer,translation:pair.right_pt});setMessage('Essa não. Compare a vogal curta e a vogal longa e tente novamente.');setChosen('');setPlayed(false);}}
+  function choose(value:string){if(done||!played)return;setChosen(value);if(value!==pair.answer){onAttempt?.({correct:false,answer:value,score:0,expectedAnswer:pair.answer,translation:pair.right_pt});setMessage('Essa não. Ouça novamente e observe o som inicial e a vogal.');setChosen('');setPlayed(false);}}
   function verifyVoice(){
     const ok=compareExerciseAnswer(pair.answer,recognition.transcript);
     if(!ok){onAttempt?.({correct:false,answer:recognition.transcript,score:0,expectedAnswer:pair.answer,translation:pair.right_pt});setMessage('A palavra falada ficou diferente. Ouça o modelo e tente novamente.');recognition.reset();return;}
