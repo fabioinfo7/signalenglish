@@ -6,7 +6,7 @@
 - Indicação semântica da página ativa no menu inferior.
 - Anúncios acessíveis de novas mensagens e estado de resposta no chat do professor.
 - Rótulo acessível no campo de mensagem do tutor.
-- Tratamento mais seguro de retry no limite global de erro.
+- O botão de nova tentativa do limite global evita deixar uma promessa de invalidação sem tratamento.
 - Metadados da aplicação identificam SignalEnglish em vez do template Lovable.
 - Mantidos os ajustes responsivos existentes para cabeçalho, cartões e navegação inferior em telas pequenas.
 - Mantido suporte a preferência de movimento reduzido já presente no CSS.
