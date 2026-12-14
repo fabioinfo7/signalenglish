@@ -98,7 +98,7 @@ function Page() {
     return <main className="mx-auto max-w-3xl space-y-4 p-4"><h1 className="text-3xl font-bold">Sua revisão</h1><Card><CardContent className="space-y-3 p-6"><p role="alert" className="text-sm text-destructive">Não foi possível carregar a revisão agora.</p><Button variant="outline" onClick={() => { void cardsQuery.refetch(); void statsQuery.refetch(); }}>Tentar novamente</Button></CardContent></Card></main>;
   }
 
-  const stats = statsQuery.data;
+  const stats = statsQuery.data ?? { total: 0, due: 0, upcoming: 0 };
   const batchFinished = cards.length > 0 && !current && stats.due > 0;
 
   return <main className="mx-auto max-w-3xl space-y-5 p-4 pb-24">
