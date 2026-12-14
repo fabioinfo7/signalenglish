@@ -16,6 +16,6 @@ describe('Avaliação de pronúncia', () => {
     expect(result.words.some(word=>word.status==='extra')).toBe(true);
   });
   it('retorna feedback em português quando não há fala reconhecida', () => {
-    expect(scorePronunciation('Hello there','',0).feedback).toContain('Não conseguimos reconhecer');
+    expect(scorePronunciation('Hello there','',0).feedback).toContain('Não consegui identificar sua fala com clareza');
   });
 });
