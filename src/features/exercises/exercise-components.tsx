@@ -184,5 +184,6 @@ export function ExerciseView(props: ExerciseProps) {
     case 'numbers-spelling': return <NumbersAndSpelling {...props}/>;
     case 'variety-listening': return <VarietyListening {...props}/>;
     case 'ab-loop': return <ABLoop {...props}/>;
+    default: return null;
   }
 }
