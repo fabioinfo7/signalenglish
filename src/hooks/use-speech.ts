@@ -7,14 +7,13 @@ type SpeakOptions = {
   onBoundary?: (word: string, charIndex: number) => void;
   onEnd?: () => void;
 };
-type SpeechWindow = Window & { speechSynthesis: SpeechSynthesis };
 
 const preferredVoice = (voice: SpeechSynthesisVoice) =>
   /natural|online|neural|microsoft (aria|jenny|guy|ana|andrew|ava|brian)|google/i.test(voice.name);
 const englishVoice = (voice: SpeechSynthesisVoice) => /^en(?:[-_]|$)/i.test(voice.lang);
 
 function sortVoices(list: SpeechSynthesisVoice[]) {
-  return [...list].filter(englishVoice).sort((a, b) => {
+  return [...list].filter(englishVoice).toSorted((a, b) => {
     const naturalDifference = Number(preferredVoice(b)) - Number(preferredVoice(a));
     if (naturalDifference) return naturalDifference;
     // Keep every available English voice; local voices remain easy to find.
@@ -91,19 +90,19 @@ export function useSpeech(defaultRate = 0.8, defaultVoiceName = '') {
       utterance.volume = 1;
       const offset = clean.indexOf(chunk, globalOffset);
       globalOffset = Math.max(globalOffset, offset + chunk.length);
-      utterance.onboundary = event => {
+      utterance.addEventListener('boundary', event => {
         if (event.name === 'word') {
           const word = spokenChunk.slice(event.charIndex).match(/^[^\\s,.;!?]+/)?.[0] ?? '';
           setActiveWord(word);
           options.onBoundary?.(word, offset + event.charIndex);
         }
-      };
-      utterance.onerror = event => {
+      });
+      utterance.addEventListener('error', event => {
         if (event.error !== 'canceled' && event.error !== 'interrupted') {
           toast.error('Não foi possível reproduzir a voz. Tente novamente ou escolha outra voz.');
         }
-      };
-      utterance.onend = () => {
+      });
+      utterance.addEventListener('end', () => {
         const next = utterances.current[index + 1];
         if (next) {
           window.speechSynthesis.speak(next);
@@ -113,7 +112,7 @@ export function useSpeech(defaultRate = 0.8, defaultVoiceName = '') {
         keepAlive.current = null;
         setActiveWord('');
         options.onEnd?.();
-      };
+      });
       return utterance;
     });
 
