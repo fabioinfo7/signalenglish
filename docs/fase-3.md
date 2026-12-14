@@ -18,7 +18,7 @@ O script é idempotente para unidades/lições por trilha + ordem e para vocabul
 
 - 4 unidades de sobrevivência, com 1 lição completa por unidade.
 - 6 unidades de TI Offshore, com 2 lições completas por unidade.
-- 40+ termos únicos com IPA simplificado, tradução e categoria.
+- 79 termos únicos com transcrição fonêmica simplificada do inglês americano, tradução e categoria.
 - Cada lição contém aquecimento, diálogo de escuta, expressões, shadowing, produção oral, ditado, roleplay e fechamento com cartões.
 
 ## Observações
