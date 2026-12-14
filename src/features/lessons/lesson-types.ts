@@ -63,3 +63,7 @@ export function parseLessonContent(value: Json): LessonContent | null {
   if (!produceQuestionEn || !produceQuestionPt || !produceTargetEn || !produceTargetPt || !roleScenario || !rolePromptEn || !rolePromptPt || !roleTargetEn || !roleTargetPt || !summary || typeof xp !== 'number' || !warmupInstruction || !listeningInstruction || !chunksInstruction || !shadowInstruction || !dictationInstruction) return null;
   return { warmup:{instruction_pt:warmupInstruction,cards}, listening:{instruction_pt:listeningInstruction,dialogue:dialogueItems}, chunks:{instruction_pt:chunksInstruction,items:phraseItems(chunkItems)}, shadowing:{instruction_pt:shadowInstruction,items:phraseItems(shadowItems)}, produce:{question_en:produceQuestionEn,question_pt:produceQuestionPt,target_en:produceTargetEn,target_pt:produceTargetPt}, dictation:{instruction_pt:dictationInstruction,sentences:phraseItems(sentences)}, roleplay:{scenario_pt:roleScenario,prompt_en:rolePromptEn,prompt_pt:rolePromptPt,target_en:roleTargetEn,target_pt:roleTargetPt}, closing:{summary_pt:summary,xp,cards:closingCardItems} };
 }
+
+export function lessonIsPassedOrSkipped(status?: string, score?: number | null): boolean {
+  return status === 'skipped' || (status === 'completed' && (score ?? 0) >= 70);
+}
