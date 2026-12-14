@@ -25,6 +25,7 @@ O script é idempotente para unidades/lições por trilha + ordem e para vocabul
 
 - A fala usa exclusivamente a Web Speech API do navegador.
 - O progresso e a nota são salvos em `lesson_progress`.
+- O XP e os minutos da primeira conclusão aprovada são registrados em `study_sessions`, sem duplicar pontos ao revisar uma aula já aprovada.
 - A próxima lição exige média mínima de 70%. O aluno pode pular uma aula com confirmação e aviso.
 - Os cartões novos são inseridos em `srs_cards` ao concluir a lição.
 - A Fase 3 não implementa o algoritmo de revisão espaçada (Fase 5), nem os tipos avançados de exercício (Fase 4).
