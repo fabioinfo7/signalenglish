@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 
 type SpeakOptions = { rate?: number; voiceName?: string; onBoundary?: (word: string, charIndex: number) => void; onEnd?: () => void };
 type SpeechWindow = Window & { speechSynthesis: SpeechSynthesis };
-const preferredVoice = (voice: SpeechSynthesisVoice) => /natural|online|microsoft (aria|jenny|guy)/i.test(voice.name);
+const preferredVoice = (voice: SpeechSynthesisVoice) => /natural|online|neural|microsoft (aria|jenny|guy|ana|andrew|ava|brian)|google/i.test(voice.name);
 const englishVoice = (voice: SpeechSynthesisVoice) => /^en[-_]/i.test(voice.lang);
 
 export function useSpeech(defaultRate = 0.8, defaultVoiceName = '') {
@@ -68,8 +68,13 @@ export function useSpeech(defaultRate = 0.8, defaultVoiceName = '') {
     if (!('speechSynthesis' in window)) return;
     stop(); const utterance = new SpeechSynthesisUtterance(text); utterance.lang = 'pt-BR'; utterance.rate = 0.95;
     const allVoices = window.speechSynthesis.getVoices();
-    const ptVoice = allVoices.find(v => /^pt-BR/i.test(v.lang) && /francisca|antonio|microsoft/i.test(v.name)) ?? allVoices.find(v => /^pt-BR/i.test(v.lang));
-    if (ptVoice) utterance.voice = ptVoice; window.speechSynthesis.speak(utterance);
+    const ptVoices = allVoices.filter(v => /^pt-BR/i.test(v.lang));
+    const ptVoice = ptVoices.find(v => /natural|online|neural|francisca|antonio|microsoft|google/i.test(v.name)) ?? ptVoices[0];
+    if (ptVoice) utterance.voice = ptVoice;
+    utterance.rate = 0.96;
+    utterance.pitch = 1.02;
+    utterance.volume = 1;
+    window.speechSynthesis.speak(utterance);
   }, [stop]);
 
   return { voices, supported, activeWord, speak, speakPortuguese, stop };
