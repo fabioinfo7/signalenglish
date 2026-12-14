@@ -23,6 +23,7 @@ function Page() {
   const { userId, profile } = getRouteApi('/_authenticated').useRouteContext();
   const queryClient = useQueryClient();
   const [conversationId, setConversationId] = useState('');
+  const [creatingNew, setCreatingNew] = useState(false);
   const [scenario, setScenario] = useState<TutorScenario>('daily');
   const [draft, setDraft] = useState('');
   const [creating, setCreating] = useState(false);
@@ -42,10 +43,10 @@ function Page() {
   const selectedConversation = conversations.find(item => item.id === conversationId);
 
   useEffect(() => {
-    if (!conversationId && conversations.length) {
+    if (!conversationId && !creatingNew && conversations.length) {
       setConversationId(conversations[0]!.id);
     }
-  }, [conversationId, conversations]);
+  }, [conversationId, creatingNew, conversations]);
 
   const messagesQuery = useQuery({
     queryKey: ['tutor-messages', conversationId],
@@ -70,6 +71,7 @@ function Page() {
       return;
     }
     setConversationId(data.id);
+    setCreatingNew(false);
     await queryClient.invalidateQueries({ queryKey: ['tutor-conversations', userId] });
     setCreating(false);
   }
@@ -142,7 +144,7 @@ function Page() {
   }
 
   function correctionFor(message: ChatMessage) {
-    return parseTutorReply({ reply: 'ok', correction: message.correction }).correction;
+    return parseTutorReply({ reply: 'ok', correction: message.correction })?.correction ?? null;
   }
 
   return <main className="mx-auto max-w-3xl space-y-5 p-4 pb-24">
@@ -156,15 +158,15 @@ function Page() {
       <CardHeader className="space-y-3">
         <div className="flex items-center gap-2 font-semibold"><MessageCircle size={18} className="text-primary"/>Suas conversas</div>
         <div className="flex flex-col gap-2 sm:flex-row">
-          <select aria-label="Selecionar conversa" value={conversationId} onChange={event => setConversationId(event.target.value)} className="min-h-10 flex-1 rounded-md border border-input bg-background px-3 text-sm">
-            {conversations.length===0&&<option value="">Nenhuma conversa iniciada</option>}
+          <select aria-label="Selecionar conversa" value={conversationId} onChange={event => { const value=event.target.value; if(value){setCreatingNew(false);setConversationId(value);}else{setCreatingNew(true);setConversationId('');} }} className="min-h-10 flex-1 rounded-md border border-input bg-background px-3 text-sm">
+            <option value="">{conversations.length===0?'Nenhuma conversa iniciada':'Nova conversa…'}</option>
             {conversations.map(item=><option key={item.id} value={item.id}>{TUTOR_SCENARIOS.find(option=>option.id===item.scenario)?.label??'Conversa'} · {new Date(item.created_at).toLocaleDateString('pt-BR')}</option>)}
           </select>
-          <Button variant="outline" onClick={() => { setConversationId(''); }} disabled={!conversationId}>Nova conversa</Button>
+          <Button variant="outline" onClick={() => { setCreatingNew(true); setConversationId(''); }}>Nova conversa</Button>
         </div>
-        {!conversationId && <div className="space-y-3 rounded-xl bg-muted p-4">
+        {!conversationId && (creatingNew || conversations.length===0) && <div className="space-y-3 rounded-xl bg-muted p-4">
           <label htmlFor="tutor-scenario" className="text-sm font-medium">Escolha o assunto para praticar</label>
-          <select id="tutor-scenario" value={scenario} onChange={event => setScenario(event.target.value as TutorScenario)} className="min-h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+          <select id="tutor-scenario" value={scenario} onChange={event => { const value=event.target.value; if(isTutorScenario(value)) setScenario(value); }} className="min-h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
             {TUTOR_SCENARIOS.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}
           </select>
           <Button className="w-full" onClick={() => void createConversation()} disabled={creating}><Plus size={17} className="mr-2"/>{creating?'Iniciando…':'Iniciar conversa'}</Button>
