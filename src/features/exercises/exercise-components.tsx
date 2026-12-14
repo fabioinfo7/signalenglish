@@ -1,0 +1,141 @@
+import { useEffect, useRef, useState } from 'react';
+import { GripVertical, Headphones, Mic, Pause, Play, Volume2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Slider } from '@/components/ui/slider';
+import { useSpeech } from '@/hooks/use-speech';
+import { useRecognition } from '@/hooks/use-recognition';
+import { usePronunciationScore } from '@/hooks/use-pronunciation-score';
+import { compareExerciseAnswer } from './exercise-utils';
+import type { ExerciseProps } from './exercise-types';
+
+function Translation({ text, show = true }: { text: string; show?: boolean }) {
+  return show && text ? <p className="text-sm text-muted-foreground">{text}</p> : null;
+}
+function ResultMessage({ correct, message }: { correct: boolean | null; message: string }) {
+  if (correct === null) return null;
+  return <p role="status" className={correct ? 'rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-300' : 'rounded-lg bg-destructive/10 p-3 text-sm text-destructive'}>{message}</p>;
+}
+
+export function ListenAndChoose({ exercise, onComplete, speechRate = .8, voiceName, showTranslation }: ExerciseProps) {
+  const speech = useSpeech(speechRate, voiceName);
+  const [chosen, setChosen] = useState('');
+  const [result, setResult] = useState<boolean | null>(null);
+  const options = exercise.options?.length ? exercise.options : [exercise.answer, 'A rede está fora do ar.', 'Eu trabalho embarcado.', 'Preciso de ajuda.'];
+  function check(value: string) {
+    if (result !== null) return;
+    setChosen(value);
+    const correct = compareExerciseAnswer(exercise.answer, value);
+    setResult(correct);
+    onComplete({ correct, answer: value, score: correct ? 100 : 0 });
+  }
+  return <div className="space-y-4">
+    <p className="text-sm text-muted-foreground">{exercise.instruction_pt}</p>
+    <Button className="w-full" onClick={() => speech.speak(exercise.prompt_en)}><Volume2 className="mr-2"/>Ouvir frase</Button>
+    <div className="grid gap-2">{options.map((option,index)=><Button key={option+index} variant={chosen===option?'default':'outline'} className="h-auto min-h-12 justify-start whitespace-normal text-left" disabled={result!==null} onClick={()=>check(option)}>{option}</Button>)}</div>
+    <ResultMessage correct={result} message={result ? 'Muito bem! Você identificou o significado correto.' : 'Não foi essa. Ouça novamente e observe a tradução.'}/>
+    <Translation text={exercise.translation_pt} show={showTranslation}/>
+  </div>;
+}
+
+export function DictationExercise({ exercise, onComplete, speechRate = .8, voiceName, showTranslation }: ExerciseProps) {
+  const speech = useSpeech(speechRate, voiceName);
+  const [answer,setAnswer]=useState(''); const [checked,setChecked]=useState(false); const [correct,setCorrect]=useState<boolean|null>(null);
+  const firstWord=exercise.answer.trim().split(/\s+/)[0] ?? '';
+  function check(){if(!answer.trim())return;const ok=compareExerciseAnswer(exercise.answer,answer);setCorrect(ok);setChecked(true);onComplete({correct:ok,answer,score:ok?100:0});}
+  return <div className="space-y-4">
+    <p className="text-sm text-muted-foreground">{exercise.instruction_pt}</p>
+    <Button className="w-full" onClick={()=>speech.speak(exercise.prompt_en)}><Headphones className="mr-2"/>Ouvir ditado</Button>
+    <Input value={answer} onChange={e=>setAnswer(e.target.value)} placeholder="Digite a frase em inglês" disabled={checked}/>
+    <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={()=>setAnswer(firstWord+' ')} disabled={checked}>Revelar primeira palavra</Button><Button onClick={check} disabled={checked||!answer.trim()}>Conferir resposta</Button></div>
+    <ResultMessage correct={correct} message={correct?'Perfeito! Você escreveu a frase corretamente.':'Há diferenças entre sua resposta e a frase ouvida.'}/>
+    {checked&&!correct&&<p className="text-sm">Resposta esperada: <strong>{exercise.answer}</strong></p>}
+    <Translation text={exercise.translation_pt} show={showTranslation}/>
+  </div>;
+}
+
+export function SpeedLadder({ exercise, onComplete, voiceName, showTranslation }: ExerciseProps) {
+  const speech = useSpeech(.6, voiceName); const recognition=useRecognition(); const result=usePronunciationScore(exercise.answer,recognition.transcript,recognition.confidence);
+  const rates=[.6,.8,1,1.15]; const [level,setLevel]=useState(0); const [message,setMessage]=useState(''); const [done,setDone]=useState(false);
+  function verify(){const ok=result.score>=78;if(ok&&level===rates.length-1){setDone(true);onComplete({correct:true,answer:recognition.transcript,score:result.score});setMessage('Excelente! Você chegou à velocidade final.');}else if(ok){setLevel(level+1);recognition.reset();setMessage('Muito bem! Vamos aumentar um pouco a velocidade.');}else{setMessage('Ainda não ficou parecido. Ouça novamente e tente outra vez.');}}
+  return <div className="space-y-4">
+    <p className="text-sm text-muted-foreground">{exercise.instruction_pt}</p>
+    <div className="flex items-center justify-between rounded-xl bg-muted p-3"><span className="text-sm">Etapa {level+1} de 4</span><strong>{rates[level]?.toFixed(2)}×</strong></div>
+    <div className="flex gap-2"><Button className="flex-1" onClick={()=>speech.speak(exercise.answer,{rate:rates[level]})}><Volume2 className="mr-2"/>Ouvir</Button><Button className="flex-1" variant={recognition.listening?'destructive':'outline'} onClick={()=>recognition.listening?recognition.stop():recognition.start()}><Mic className="mr-2"/>{recognition.listening?'Parar':'Repetir'}</Button></div>
+    <p className="min-h-8 rounded-lg bg-muted p-3 text-sm">{recognition.transcript||recognition.interim||'Sua fala aparecerá aqui.'}</p>
+    <Button className="w-full" onClick={verify} disabled={!recognition.transcript||done}>Conferir e avançar</Button>
+    {message&&<p role="status" className="text-sm">{message}</p>}
+    <Translation text={exercise.translation_pt} show={showTranslation}/>
+  </div>;
+}
+
+export function ShadowingExercise({ exercise, onComplete, speechRate = .8, voiceName, showTranslation }: ExerciseProps) {
+  const speech=useSpeech(speechRate,voiceName);const recognition=useRecognition();const score=usePronunciationScore(exercise.answer,recognition.transcript,recognition.confidence);
+  const [heard,setHeard]=useState(false);const [done,setDone]=useState(false);
+  return <div className="space-y-4">
+    <p className="text-sm text-muted-foreground">{exercise.instruction_pt}</p>
+    <div className="rounded-xl border p-4 text-lg font-semibold leading-relaxed">{exercise.answer.split(/\s+/).map((word,index)=><span key={index} className={heard&&speech.activeWord.toLowerCase()===word.replace(/[^a-z]/gi,'').toLowerCase()?'rounded bg-primary px-1 text-primary-foreground':''}>{word}{' '}</span>)}</div>
+    <div className="flex gap-2"><Button className="flex-1" onClick={()=>{setHeard(true);speech.speak(exercise.answer,{onEnd:()=>setHeard(false)});}}><Volume2 className="mr-2"/>Ouvir e acompanhar</Button><Button className="flex-1" variant={recognition.listening?'destructive':'outline'} onClick={()=>recognition.listening?recognition.stop():recognition.start()}><Mic className="mr-2"/>{recognition.listening?'Parar':'Minha vez'}</Button></div>
+    <p className="rounded-lg bg-muted p-3 text-sm">{recognition.transcript||recognition.interim||'Repita a frase depois do modelo.'}</p>
+    <Button className="w-full" disabled={!recognition.transcript||done} onClick={()=>{const ok=score.score>=75;setDone(true);onComplete({correct:ok,answer:recognition.transcript,score:score.score});}}>Conferir minha fala</Button>
+    {done&&<p className="text-sm">Sua aproximação da frase: {score.score} pontos. {score.feedback}</p>}
+    <Translation text={exercise.translation_pt} show={showTranslation}/>
+  </div>;
+}
+
+export function FillTheGap({ exercise, onComplete, speechRate = .8, voiceName, showTranslation }: ExerciseProps) {
+  const speech=useSpeech(speechRate,voiceName);const [answer,setAnswer]=useState('');const [done,setDone]=useState(false);const [correct,setCorrect]=useState<boolean|null>(null);
+  function check(){const ok=compareExerciseAnswer(exercise.answer,answer);setCorrect(ok);setDone(true);onComplete({correct:ok,answer,score:ok?100:0});}
+  return <div className="space-y-4"><p className="text-sm text-muted-foreground">{exercise.instruction_pt}</p><Button className="w-full" onClick={()=>speech.speak(exercise.voice_text??exercise.answer)}><Volume2 className="mr-2"/>Ouvir frase</Button><p className="text-center text-xl font-semibold">{exercise.prompt_en}</p><Input value={answer} onChange={e=>setAnswer(e.target.value)} placeholder="Digite a palavra que falta" disabled={done}/><Button className="w-full" onClick={check} disabled={done||!answer.trim()}>Conferir</Button><ResultMessage correct={correct} message={correct?'Muito bem! Palavra correta.':'A palavra esperada era “'+exercise.answer+'”.'}/><Translation text={exercise.translation_pt} show={showTranslation}/></div>;
+}
+
+export function WordOrder({ exercise, onComplete, speechRate = .8, voiceName, showTranslation }: ExerciseProps) {
+  const speech=useSpeech(speechRate,voiceName);const [remaining,setRemaining]=useState((exercise.words??exercise.answer.split(/\s+/)).map((word,index)=>({word,id:index})));const [placed,setPlaced]=useState<{word:string;id:number}[]>([]);const [done,setDone]=useState(false);const [correct,setCorrect]=useState<boolean|null>(null);const [dragged,setDragged]=useState<number|null>(null);
+  function place(id:number){const item=remaining.find(x=>x.id===id);if(!item)return;setPlaced(old=>[...old,item]);setRemaining(old=>old.filter(x=>x.id!==id));}
+  function remove(id:number){const item=placed.find(x=>x.id===id);if(!item)return;setRemaining(old=>[...old,item]);setPlaced(old=>old.filter(x=>x.id!==id));}
+  function check(){const answer=placed.map(x=>x.word).join(' ');const ok=compareExerciseAnswer(exercise.answer,answer);setCorrect(ok);setDone(true);onComplete({correct:ok,answer,score:ok?100:0});}
+  return <div className="space-y-4"><p className="text-sm text-muted-foreground">{exercise.instruction_pt}</p><Button className="w-full" variant="outline" onClick={()=>speech.speak(exercise.answer)}><Volume2 className="mr-2"/>Ouvir frase correta</Button><div onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();if(dragged!==null)place(dragged);setDragged(null);}} className="flex min-h-16 flex-wrap gap-2 rounded-xl border border-dashed p-3">{placed.map(item=><button key={item.id} type="button" onClick={()=>!done&&remove(item.id)} className="rounded-lg bg-primary px-3 py-2 text-primary-foreground">{item.word}</button>)}{placed.length===0&&<span className="text-sm text-muted-foreground">Arraste ou toque nas palavras abaixo.</span>}</div><div className="flex flex-wrap gap-2">{remaining.map(item=><button key={item.id} type="button" draggable onDragStart={()=>setDragged(item.id)} onClick={()=>place(item.id)} disabled={done} className="flex items-center gap-1 rounded-lg border px-3 py-2 text-sm disabled:opacity-50"><GripVertical size={14}/>{item.word}</button>)}</div><Button className="w-full" onClick={check} disabled={done||placed.length!== (exercise.words??exercise.answer.split(/\s+/)).length}>Conferir ordem</Button><ResultMessage correct={correct} message={correct?'Frase organizada corretamente!':'A ordem correta é: '+exercise.answer}/><Translation text={exercise.translation_pt} show={showTranslation}/></div>;
+}
+
+export function MinimalPairs({ exercise, onComplete, voiceName }: ExerciseProps) {
+  const pair=exercise.pair??{left:'ship',right:'sheep',left_pt:'navio',right_pt:'ovelha'};const speech=useSpeech(.75,voiceName);const recognition=useRecognition();const [chosen,setChosen]=useState('');const [done,setDone]=useState(false);const [message,setMessage]=useState('');
+  function choose(value:string){if(done)return;setChosen(value);if(!compareExerciseAnswer(exercise.answer,value)){setDone(true);setMessage('Não foi essa palavra. Compare o som curto e o som longo.');onComplete({correct:false,answer:value,score:0});}}
+  function verifyVoice(){const ok=compareExerciseAnswer(chosen,recognition.transcript);setDone(true);setMessage(ok?'Boa pronúncia! Você diferenciou o som.':'A palavra falada ficou diferente. Ouça mais uma vez e pratique.');onComplete({correct:ok,answer:recognition.transcript,score:ok?100:0});}
+  return <div className="space-y-4"><p className="text-sm text-muted-foreground">{exercise.instruction_pt}</p><div className="grid grid-cols-2 gap-2">{[pair.left,pair.right].map(word=><Button key={word} variant="outline" onClick={()=>speech.speak(word)}><Volume2 className="mr-2"/>{word}</Button>)}</div><p className="text-sm text-muted-foreground">Qual palavra foi dita?</p><div className="grid grid-cols-2 gap-2">{[pair.left,pair.right].map((word,index)=><Button key={word} variant={chosen===word?'default':'outline'} disabled={done} onClick={()=>choose(word)}>{word}<span className="ml-2 text-xs opacity-70">{index===0?pair.left_pt:pair.right_pt}</span></Button>)}</div>{chosen&&chosen===exercise.answer&&!done&&<><p className="text-sm">Agora fale a palavra escolhida.</p><Button className="w-full" variant={recognition.listening?'destructive':'outline'} onClick={()=>recognition.listening?recognition.stop():recognition.start()}><Mic className="mr-2"/>{recognition.listening?'Parar microfone':'Falar palavra'}</Button><p className="text-sm">{recognition.transcript||recognition.interim}</p><Button className="w-full" onClick={verifyVoice} disabled={!recognition.transcript}>Conferir fala</Button></>}{message&&<p role="status" className="text-sm">{message}</p>}</div>;
+}
+
+export function NumbersAndSpelling({ exercise, onComplete, speechRate = .8, voiceName, showTranslation }: ExerciseProps) {
+  const speech=useSpeech(speechRate,voiceName);const [answer,setAnswer]=useState('');const [done,setDone]=useState(false);const [correct,setCorrect]=useState<boolean|null>(null);
+  function check(){const ok=compareExerciseAnswer(exercise.answer,answer);setCorrect(ok);setDone(true);onComplete({correct:ok,answer,score:ok?100:0});}
+  return <div className="space-y-4"><p className="text-sm text-muted-foreground">{exercise.instruction_pt}</p><Button className="w-full" onClick={()=>speech.speak(exercise.prompt_en)}><Headphones className="mr-2"/>Ouvir informação</Button><Input value={answer} onChange={e=>setAnswer(e.target.value)} placeholder="Digite o número, horário, IP ou letras" disabled={done}/><Button className="w-full" onClick={check} disabled={done||!answer.trim()}>Conferir resposta</Button><ResultMessage correct={correct} message={correct?'Correto! Você entendeu a informação.':'Resposta esperada: '+exercise.answer}/><Translation text={exercise.translation_pt} show={showTranslation}/><p className="text-xs text-muted-foreground">Alfabeto NATO: Alpha, Bravo, Charlie, Delta, Echo, Foxtrot…</p></div>;
+}
+
+export function VarietyListening({ exercise, onComplete, speechRate = .8, voiceName, showTranslation }: ExerciseProps) {
+  const speech=useSpeech(speechRate,voiceName);const [selected,setSelected]=useState('');const [played,setPlayed]=useState<string[]>([]);
+  const accents=[{label:'Estados Unidos',prefix:'en-US'},{label:'Reino Unido',prefix:'en-GB'},{label:'Austrália',prefix:'en-AU'},{label:'Índia',prefix:'en-IN'}];
+  const available=accents.map(accent=>({...accent,voice:speech.voices.find(v=>v.lang.toLowerCase().startsWith(accent.prefix.toLowerCase()))})).filter(item=>item.voice);
+  function play(item:typeof available[number]){setSelected(item.prefix);setPlayed(old=>old.includes(item.prefix)?old:[...old,item.prefix]);speech.speak(exercise.prompt_en,{voiceName:item.voice?.name});if(played.length>=1)onComplete({correct:true,answer:played.concat(item.prefix).join(', '),score:100});}
+  return <div className="space-y-4"><p className="text-sm text-muted-foreground">{exercise.instruction_pt}</p><p className="rounded-xl bg-muted p-3 text-lg font-semibold">{exercise.prompt_en}</p><div className="grid grid-cols-2 gap-2">{accents.map(accent=>{const item=available.find(v=>v.prefix===accent.prefix);return <Button key={accent.prefix} variant={selected===accent.prefix?'default':'outline'} disabled={!item} onClick={()=>item&&play(item)}>{accent.label}</Button>;})}</div>{available.length===0&&<p className="text-sm text-muted-foreground">Este navegador não possui vozes regionais em inglês instaladas. Instale vozes no sistema e tente novamente.</p>}<p className="text-xs text-muted-foreground">{played.length} sotaque(s) reproduzido(s). A disponibilidade depende das vozes instaladas.</p><Translation text={exercise.translation_pt} show={showTranslation}/></div>;
+}
+
+export function ABLoop({ exercise, onComplete, voiceName, showTranslation }: ExerciseProps) {
+  const [rate,setRate]=useState(.8);const [loop,setLoop]=useState(false);const [plays,setPlays]=useState(0);const speech=useSpeech(rate,voiceName);const loopRef=useRef(false);const doneRef=useRef(false);
+  useEffect(()=>{loopRef.current=loop;},[loop]);useEffect(()=>()=>speech.stop(),[speech.stop]);
+  function play(){speech.speak(exercise.prompt_en,{rate,onEnd:()=>{setPlays(n=>n+1);if(!doneRef.current){doneRef.current=true;onComplete({correct:true,answer:'Repetiu o trecho',score:100});}if(loopRef.current)window.setTimeout(()=>{if(loopRef.current)play();},250);}});}
+  return <div className="space-y-4"><p className="text-sm text-muted-foreground">{exercise.instruction_pt}</p><p className="rounded-xl bg-muted p-3 text-lg font-semibold">{exercise.prompt_en}</p><div className="flex items-center justify-between"><label htmlFor="ab-rate" className="text-sm">Velocidade</label><strong>{rate.toFixed(2)}×</strong></div><Slider id="ab-rate" min={.6} max={1.15} step={.05} value={[rate]} onValueChange={v=>setRate(v[0]??.8)}/><div className="flex gap-2"><Button className="flex-1" onClick={play}><Play className="mr-2"/>Reproduzir</Button><Button variant="outline" className="flex-1" onClick={()=>{setLoop(false);loopRef.current=false;speech.stop();}}><Pause className="mr-2"/>Parar</Button></div><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={loop} onChange={e=>{setLoop(e.target.checked);loopRef.current=e.target.checked;}}/>Repetir automaticamente</label><p className="text-xs text-muted-foreground">Reproduções: {plays}</p><Translation text={exercise.translation_pt} show={showTranslation}/></div>;
+}
+
+export function ExerciseView(props: ExerciseProps) {
+  switch(props.exercise.type){
+    case 'listen-and-choose': return <ListenAndChoose {...props}/>;
+    case 'dictation': return <DictationExercise {...props}/>;
+    case 'speed-ladder': return <SpeedLadder {...props}/>;
+    case 'shadowing': return <ShadowingExercise {...props}/>;
+    case 'fill-the-gap': return <FillTheGap {...props}/>;
+    case 'word-order': return <WordOrder {...props}/>;
+    case 'minimal-pairs': return <MinimalPairs {...props}/>;
+    case 'numbers-spelling': return <NumbersAndSpelling {...props}/>;
+    case 'variety-listening': return <VarietyListening {...props}/>;
+    case 'ab-loop': return <ABLoop {...props}/>;
+  }
+}
