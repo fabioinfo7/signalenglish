@@ -12,7 +12,6 @@ import type { Tables } from '@/integrations/supabase/types';
 import { parseLessonContent } from './lesson-types';
 
 type Lesson = Tables<'lessons'>;
-type DueCard = Tables<'srs_cards'>;
 const stepNames = ['Aquecimento','Ouvir primeiro','Frases prontas','Shadowing','Produzir','Ditado curto','Mini-roleplay','Fechamento'];
 const stepDescriptions = ['Revisar o que já apareceu','Escutar antes de ler','Aprender expressões úteis','Repetir junto com o modelo','Falar com suas próprias palavras','Treinar a compreensão auditiva','Simular uma situação real','Concluir e guardar o aprendizado'];
 
@@ -27,11 +26,12 @@ export function LessonPlayer({ lesson, userId, speechRate, voiceName, showTransl
   const [dictationAnswers, setDictationAnswers] = useState<string[]>([]);
   const [checkedDictation, setCheckedDictation] = useState<number[]>([]);
   const [practiceScores, setPracticeScores] = useState<Record<string, number>>({});
-  const [saving, setSaving] = useState(false);\n  const [showHelp, setShowHelp] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   const dueQuery = useQuery({ queryKey:['lesson-due-cards',userId], queryFn:async()=> {
     const {data,error}=await supabase.from('srs_cards').select('*').eq('user_id',userId).lte('due_at',new Date().toISOString()).order('due_at').limit(5);
     if(error) throw new Error('Não foi possível carregar os cartões vencidos.');
-    return data as DueCard[];
+    return data;
   }});
   useEffect(()=>{let active=true;const begin=async()=>{try{const {error}=await supabase.from('lesson_progress').upsert({user_id:userId,lesson_id:lesson.id,status:'in_progress'},{onConflict:'user_id,lesson_id'});if(error&&active)toast.error('Não foi possível registrar o início desta aula.');}catch{if(active)toast.error('Não foi possível registrar o início desta aula. Confira sua conexão.');}};void begin();return()=>{active=false;};},[lesson.id,userId]);
   if (!content) return <section className="rounded-2xl border border-border bg-card p-5"><p>O conteúdo desta aula está incompleto. Avise o suporte.</p><Button onClick={onBack}>Voltar às aulas</Button></section>;
@@ -41,7 +41,17 @@ export function LessonPlayer({ lesson, userId, speechRate, voiceName, showTransl
   const scoreForStep = (index:number) => index===3 ? (shadowComplete?Math.round(shadowScores.reduce((a,b)=>a+b,0)/shadowScores.length):null) : index===4 ? practiceScores['produce']??null : index===5 ? (checkedDictation.length===content.dictation.sentences.length?dictationScore:null) : index===6 ? practiceScores['roleplay']??null : 100;
   const allScores = stepNames.map((_,index)=>scoreForStep(index));
   const averageScore = Math.round(allScores.reduce((sum,value)=>sum+(value??0),0)/allScores.length);
-  const stepReady = scoreForStep(step)!==null;\n  const helpText = [\n    'Leia a palavra em inglês, tente lembrar o significado e toque em “Revelar resposta”. Os cartões vencidos são revisões anteriores.',\n    'Primeiro toque em “Ouvir diálogo sem texto”. Depois mostre o diálogo em inglês. Se quiser, revele também a tradução em português.',\n    'Ouça cada expressão no botão ao lado. Leia o significado em português e repita em voz alta.',\n    'Toque em ouvir, depois grave sua voz. O navegador vai comparar a transcrição com a frase-modelo.',\n    'A pergunta aparece em inglês e português. Responda em voz alta usando o microfone; a frase-modelo ajuda você a começar.',\n    'Toque em ouvir sem olhar o texto. Digite a frase como entendeu e depois confira. A pontuação considera as frases corretas.',\n    'Leia a situação, ouça o modelo e responda em voz alta. Pense como se estivesse falando com um colega ou usuário.',\n    'Confira o resumo e os cartões novos. Para concluir, sua média precisa ser de pelo menos 70 pontos.'\n  ][step] ?? 'Siga a orientação desta etapa. Você pode voltar e tentar novamente.';
+  const stepReady = scoreForStep(step)!==null;
+  const helpText = [
+    'Leia a palavra em inglês, tente lembrar o significado e toque em “Revelar resposta”. Os cartões vencidos são revisões anteriores.',
+    'Primeiro toque em “Ouvir diálogo sem texto”. Depois mostre o diálogo em inglês. Se quiser, revele também a tradução em português.',
+    'Ouça cada expressão no botão ao lado. Leia o significado em português e repita em voz alta.',
+    'Toque em ouvir, depois grave sua voz. O navegador vai comparar a transcrição com a frase-modelo.',
+    'A pergunta aparece em inglês e português. Responda em voz alta usando o microfone; a frase-modelo ajuda você a começar.',
+    'Toque em ouvir sem olhar o texto. Digite a frase como entendeu e depois confira. A pontuação considera as frases corretas.',
+    'Leia a situação, ouça o modelo e responda em voz alta. Pense como se estivesse falando com um colega ou usuário.',
+    'Confira o resumo e os cartões novos. Para concluir, sua média precisa ser de pelo menos 70 pontos.'
+  ][step] ?? 'Siga a orientação desta etapa. Você pode voltar e tentar novamente.';
   async function finishLesson() {
     if (!allScores.every(value=>value!==null)) { toast.error('Conclua todas as etapas antes de finalizar.'); return; }
     setSaving(true);
@@ -82,6 +92,7 @@ export function LessonPlayer({ lesson, userId, speechRate, voiceName, showTransl
       {step===7&&<div className="space-y-4"><div className="flex items-center gap-2 text-primary"><Award/><strong>Você chegou ao final desta aula!</strong></div><p>{content.closing.summary_pt}</p><div className="rounded-xl bg-muted p-4"><p className="text-sm text-muted-foreground">Pontuação média desta aula</p><strong className="text-3xl">{averageScore}/100</strong><p className="text-sm text-muted-foreground">XP ao concluir: +{content.closing.xp}</p></div>{content.closing.cards.map(card=><div key={card.front} className="flex justify-between gap-3 rounded-xl border border-border p-3"><strong>{card.front}</strong><span className="text-sm text-muted-foreground">{card.back}</span></div>)}{averageScore<70&&<p className="text-sm text-amber-500">Sua média está abaixo de 70. Você pode repetir as etapas ou pular com aviso na lista de aulas.</p>}<Button className="w-full min-h-12" disabled={saving||averageScore<70} onClick={()=>void finishLesson()}><CheckCircle2/>{saving?'Salvando...':'Concluir aula e guardar cartões'}</Button></div>}
       {step<7&&<div className="flex items-center justify-between border-t border-border pt-4"><Button variant="ghost" disabled={step===0} onClick={()=>setStep(value=>Math.max(0,value-1))}>Anterior</Button><Button disabled={!stepReady} onClick={()=>setStep(value=>Math.min(7,value+1))}>Próxima etapa <ArrowRight/></Button></div>}
     </section>
-    <p className="flex gap-2 text-xs text-muted-foreground"><Info size={16} className="shrink-0"/>Todas as instruções e explicações ficam em português. As frases de treino aparecem em inglês com tradução disponível.</p>\n    <div className="fixed bottom-24 right-4 z-40"><Button variant="outline" className="shadow-lg" onClick={()=>setShowHelp(value=>!value)} aria-expanded={showHelp}><Info size={17}/>Não entendi</Button>{showHelp&&<div role="dialog" aria-label="Ajuda desta etapa" className="mt-2 w-[min(88vw,22rem)] rounded-xl border border-border bg-card p-4 shadow-xl"><strong className="block mb-2">Vamos por partes</strong><p className="text-sm text-muted-foreground">{helpText}</p><Button size="sm" className="mt-3" onClick={()=>setShowHelp(false)}>Entendi</Button></div>}</div>
+    <p className="flex gap-2 text-xs text-muted-foreground"><Info size={16} className="shrink-0"/>Todas as instruções e explicações ficam em português. As frases de treino aparecem em inglês com tradução disponível.</p>
+    <div className="fixed bottom-24 right-4 z-40"><Button variant="outline" className="shadow-lg" onClick={()=>setShowHelp(value=>!value)} aria-expanded={showHelp}><Info size={17}/>Não entendi</Button>{showHelp&&<div role="dialog" aria-label="Ajuda desta etapa" className="mt-2 w-[min(88vw,22rem)] rounded-xl border border-border bg-card p-4 shadow-xl"><strong className="block mb-2">Vamos por partes</strong><p className="text-sm text-muted-foreground">{helpText}</p><Button size="sm" className="mt-3" onClick={()=>setShowHelp(false)}>Entendi</Button></div>}</div>
   </main>;
 }
