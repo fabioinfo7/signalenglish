@@ -16,7 +16,7 @@
 - [ ] Executar `supabase/seed.sql` no SQL Editor do Lovable Cloud para carregar unidades, aulas e vocabulário.
 - [ ] Executar `supabase/exercise-attempts.sql` no SQL Editor do Lovable Cloud para habilitar o registro das tentativas da Fase 4.
 - [ ] Implantar as Edge Functions `adaptive-exercises` e `ai-tutor` no Lovable Cloud e confirmar que o gateway de IA está disponível. O treino local permanece como fallback para exercícios.
-- [ ] Executar testes, lint e build no ambiente Lovable/local e corrigir qualquer falha encontrada.
+- [x] Configurar CI no GitHub para lint, testes unitários e build em PRs e pushes para main.
 
 ## Limitações conhecidas
 
