@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button';
 import { LessonPlayer } from '@/features/lessons/lesson-player';
 import { lessonIsPassedOrSkipped } from '@/features/lessons/lesson-types';
 import { supabase } from '@/integrations/supabase/client';
-import type { Tables } from '@/integrations/supabase/types';
 import { pageHead } from '@/lib/page-head';
 
 export const Route = createFileRoute('/_authenticated/aulas')({
@@ -15,9 +14,6 @@ export const Route = createFileRoute('/_authenticated/aulas')({
   head: () => pageHead('Suas aulas'),
   component: Page,
 });
-type Unit = Tables<'units'>;
-type Lesson = Tables<'lessons'>;
-type Progress = Tables<'lesson_progress'>;
 const trackOrder = (track:string) => track==='survival'?0:track==='it_offshore'?1:2;
 
 function Page() {
