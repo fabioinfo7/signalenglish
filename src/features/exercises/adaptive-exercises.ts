@@ -61,7 +61,7 @@ function isExercise(value: unknown): value is ExerciseData {
     typeof item.answer === 'string' && item.answer.length > 0;
 }
 
-function localBatch(seeds: ExerciseData[]): ExerciseData[] {
+export function buildLocalAdaptiveBatch(seeds: ExerciseData[]): ExerciseData[] {
   if (!seeds.length) return [];
   const pool = shuffle(seeds);
   const selected = pool.slice(0, Math.min(8, pool.length));
@@ -100,7 +100,7 @@ export async function getAdaptiveExerciseBatch(
   const cached = readCache(key);
   if (cached) return { exercises: cached, source: 'cache' };
 
-  const fallback = localBatch(seeds);
+  const fallback = buildLocalAdaptiveBatch(seeds);
   if (Date.now() < aiCooldownUntil || !seeds.length) return { exercises: fallback, source: 'local' };
 
   try {
