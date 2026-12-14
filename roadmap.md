@@ -9,7 +9,7 @@
 - [x] **Fase 5 — Revisão espaçada:** cartões vencidos, avaliação de memória e intervalos adaptativos.
 - [x] **Fase 6 — Progresso e gamificação:** XP, níveis de jornada, metas diárias, sequência de estudo, histórico semanal e conquistas calculadas.
 - [x] **Fase 7 — Professor de IA:** conversas por cenário, histórico persistido, correção estruturada e prática guiada com explicações em português.
-- [ ] **Fase 8 — Extras e acabamento:** recursos finais, acessibilidade, responsividade e revisão geral de qualidade.
+- [x] **Fase 8 — Extras e acabamento:** navegação por teclado, atalho para pular ao conteúdo, foco visível, rótulos acessíveis, estados de erro e ajustes responsivos.
 
 ## Configuração operacional pendente
 
