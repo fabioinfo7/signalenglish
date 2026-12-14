@@ -77,7 +77,7 @@ export function ExerciseRunner({ exercises, userId, lessonId, speechRate=.8, voi
       {current&&<ExerciseView key={current.id} exercise={current} onComplete={result=>void recordResult(current,result)} onAttempt={result=>void recordAttempt(current,result)} speechRate={speechRate} voiceName={voiceName} showTranslation={showTranslation}/>}
       {results[current?.id??'']&&<div className="rounded-lg bg-muted p-3 text-sm" role="status">{results[current?.id??'']?.correct?'Resposta registrada como correta.':'Seu erro foi registrado para revisão.'}</div>}
       <div className="flex gap-2"><Button variant="outline" className="flex-1" onClick={()=>setIndex(value=>Math.max(0,value-1))} disabled={index===0||saving}>Anterior</Button><Button className="flex-1" onClick={()=>setIndex(value=>value+1)} disabled={!results[current?.id??'']||saving}>{saving?'Salvando…':index===exercises.length-1?'Concluir':'Próximo'}</Button></div>
-      <p className="text-xs text-muted-foreground">A sessão é limitada a cinco minutos. Você pode encerrar quando quiser.</p>
+      <div className="flex items-center justify-between gap-3"><p className="text-xs text-muted-foreground">A sessão é limitada a cinco minutos.</p><Button variant="ghost" size="sm" onClick={()=>setTimeExpired(true)} disabled={saving}>Encerrar sessão</Button></div>
     </CardContent>
   </Card>;
 }
