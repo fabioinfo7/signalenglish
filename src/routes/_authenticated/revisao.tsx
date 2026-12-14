@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createFileRoute, getRouteApi } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { BookOpenCheck, CheckCircle2, Clock3, RotateCcw, Sparkles } from 'lucide-react';
@@ -14,6 +14,7 @@ import { pageHead } from '@/lib/page-head';
 
 type SrsCard = Tables<'srs_cards'>;
 const BATCH_SIZE = 50;
+const EMPTY_CARDS: SrsCard[] = [];
 
 export const Route = createFileRoute('/_authenticated/revisao')({
   head: () => pageHead('Sua revisão'),
@@ -35,7 +36,7 @@ function Page() {
         .lte('due_at', new Date().toISOString())
         .order('due_at', { ascending: true }).limit(BATCH_SIZE);
       if (error) throw new Error('Não foi possível carregar seus cartões vencidos.');
-      return data as SrsCard[];
+      return data;
     },
   });
 
@@ -55,8 +56,8 @@ function Page() {
     },
   });
 
-  const cards = cardsQuery.data ?? [];
-  const current = useMemo(() => cards.find(card => !reviewedIds.includes(card.id)), [cards, reviewedIds]);
+  const cards = cardsQuery.data ?? EMPTY_CARDS;
+  const current = cards.find(card => !reviewedIds.includes(card.id));
   const completedInBatch = reviewedIds.length;
   const progress = cards.length ? Math.round(completedInBatch / cards.length * 100) : 0;
 
