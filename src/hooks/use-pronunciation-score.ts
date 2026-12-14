@@ -51,7 +51,7 @@ function tipFor(word: string, heard: string) {
   ];
   const match = rules.find(([pattern]) => pattern.test(word));
   if (match) return match[1];
-  if (heard && /i$/.test(heard) && !/i$/.test(word)) return 'Confira o final da palavra e evite acrescentar um “i” depois da última consoante.';
+  if (heard && heard.endsWith('i') && !word.endsWith('i')) return 'Confira o final da palavra e evite acrescentar um “i” depois da última consoante.';
   return 'Divida a palavra em partes, ouça o modelo e repita primeiro devagar; depois tente no ritmo normal.';
 }
 
@@ -70,7 +70,7 @@ export function scorePronunciation(target: string, recognized: string, confidenc
       { v: (dp[i - 1][j - 1] ?? 0) + cost, k: 'match' },
       { v: (dp[i - 1][j] ?? 0) + 1, k: 'missing' },
       { v: (dp[i][j - 1] ?? 0) + 1, k: 'extra' },
-    ].sort((a, b) => a.v - b.v);
+    ].toSorted((a, b) => a.v - b.v);
     dp[i][j] = choices[0]?.v ?? 0;
     back[i][j] = choices[0]?.k ?? 'match';
   }
