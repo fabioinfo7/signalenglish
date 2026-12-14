@@ -207,7 +207,7 @@ function Page() {
         </CardContent>
       </Card>
       <form onSubmit={sendMessage} className="space-y-2">
-        <Textarea value={draft} onChange={event=>setDraft(event.target.value)} placeholder="Escreva em inglês ou português. Ex.: I work offshore…" rows={3} maxLength={1200} disabled={sending}/>
+        <Textarea aria-label="Sua mensagem para o professor" value={draft} onChange={event=>setDraft(event.target.value)} placeholder="Escreva em inglês ou português. Ex.: I work offshore…" rows={3} maxLength={1200} disabled={sending}/>
         <div className="flex items-center justify-between gap-3"><p className="text-xs text-muted-foreground">Até 1.200 caracteres · explicações em português</p><Button type="submit" disabled={sending||!draft.trim()}><Send size={16} className="mr-2"/>{sending?'Enviando…':'Enviar mensagem'}</Button></div>
       </form>
     </>}
