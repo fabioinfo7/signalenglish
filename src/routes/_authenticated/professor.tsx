@@ -182,7 +182,7 @@ function Page() {
     {conversationId && <>
       <div className="flex items-center justify-between gap-2 text-sm"><span className="font-medium">{TUTOR_SCENARIOS.find(item=>item.id===selectedConversation?.scenario)?.label??'Prática de inglês'}</span><span className="text-xs text-muted-foreground">Nível {profile.level}</span></div>
       <Card>
-        <CardContent className="space-y-4 p-4 sm:p-5">
+        <CardContent className="space-y-4 p-4 sm:p-5" aria-live="polite" aria-relevant="additions">
           {messagesQuery.isLoading&&<p className="text-sm text-muted-foreground">Carregando conversa…</p>}
           {messagesQuery.isError&&<p role="alert" className="text-sm text-destructive">Não foi possível carregar as mensagens.</p>}
           {!messagesQuery.isLoading&&(messagesQuery.data??[]).length===0&&<div className="space-y-2 py-6 text-center"><span className="mx-auto grid size-12 place-items-center rounded-full bg-primary/10 text-primary"><Bot/></span><h2 className="font-semibold">Vamos praticar juntos?</h2><p className="text-sm text-muted-foreground">Escreva uma frase ou conte o que gostaria de aprender. Vou orientar uma etapa de cada vez.</p></div>}
@@ -203,7 +203,7 @@ function Page() {
               </div>
             </div>;
           })}
-          {sending&&<div className="flex justify-start"><div className="flex items-center gap-2 rounded-2xl bg-muted p-4 text-sm text-muted-foreground"><Sparkles size={16}/> {profile.tutor_name} está preparando a resposta…</div></div>}
+          {sending&&<div className="flex justify-start"><div role="status" className="flex items-center gap-2 rounded-2xl bg-muted p-4 text-sm text-muted-foreground"><Sparkles size={16}/> {profile.tutor_name} está preparando a resposta…</div></div>}
         </CardContent>
       </Card>
       <form onSubmit={sendMessage} className="space-y-2">
