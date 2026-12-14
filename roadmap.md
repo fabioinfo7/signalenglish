@@ -8,14 +8,14 @@
 - [x] **Fase 4 — Exercícios:** compreensão auditiva, ditado, shadowing, pares mínimos, números, sotaques e treino adaptativo.
 - [x] **Fase 5 — Revisão espaçada:** cartões vencidos, avaliação de memória e intervalos adaptativos.
 - [x] **Fase 6 — Progresso e gamificação:** XP, níveis de jornada, metas diárias, sequência de estudo, histórico semanal e conquistas calculadas.
-- [ ] **Fase 7 — Professor de IA:** tutor conversacional contextualizado, com prática guiada e correções em português.
+- [x] **Fase 7 — Professor de IA:** conversas por cenário, histórico persistido, correção estruturada e prática guiada com explicações em português.
 - [ ] **Fase 8 — Extras e acabamento:** recursos finais, acessibilidade, responsividade e revisão geral de qualidade.
 
 ## Configuração operacional pendente
 
 - [ ] Executar `supabase/seed.sql` no SQL Editor do Lovable Cloud para carregar unidades, aulas e vocabulário.
 - [ ] Executar `supabase/exercise-attempts.sql` no SQL Editor do Lovable Cloud para habilitar o registro das tentativas da Fase 4.
-- [ ] Implantar a Edge Function `adaptive-exercises` no Lovable Cloud e confirmar que o gateway de IA está disponível. O treino local permanece como fallback.
+- [ ] Implantar as Edge Functions `adaptive-exercises` e `ai-tutor` no Lovable Cloud e confirmar que o gateway de IA está disponível. O treino local permanece como fallback para exercícios.
 - [ ] Executar testes, lint e build no ambiente Lovable/local e corrigir qualquer falha encontrada.
 
 ## Limitações conhecidas
