@@ -11,7 +11,7 @@ describe('Avaliação de pronúncia', () => {
     expect(result.words.every(word=>word.status==='correct')).toBe(true);
   });
   it('identifica palavras faltando, extras e parecidas', () => {
-    const result=scorePronunciation('Can you help me?','Can you me please?',0.8);
+    const result=scorePronunciation('Can you help me?','Can help me please now?',0.8);
     expect(result.words.some(word=>word.status==='missing'||word.status==='wrong')).toBe(true);
     expect(result.words.some(word=>word.status==='extra')).toBe(true);
   });
