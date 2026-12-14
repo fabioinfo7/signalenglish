@@ -21,8 +21,8 @@ const contractions: Record<string, string> = {
 };
 
 export function normalizeSpeech(value: string) {
-  return value.toLowerCase().replace(/[’']/g, "'").replace(/[^a-z0-9'\\s]/g, ' ')
-    .split(/\\s+/).filter(Boolean).flatMap(word => (contractions[word] ?? word).split(' '));
+  return value.toLowerCase().replace(/[’']/g, "'").replace(/[^a-z0-9'\s]/g, ' ')
+    .split(/\s+/).filter(Boolean).flatMap(word => (contractions[word] ?? word).split(' '));
 }
 
 function distance(a: string, b: string) {
