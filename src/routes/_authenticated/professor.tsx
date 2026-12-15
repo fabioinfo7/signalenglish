@@ -94,6 +94,7 @@ function Page() {
       return;
     }
     setConversationId(data.id);
+    setRetryMessage(null);
     setCreatingNew(false);
     await queryClient.invalidateQueries({ queryKey: ['tutor-conversations', userId] });
     setCreating(false);
@@ -133,7 +134,7 @@ function Page() {
     }
 
     const assistantContent = reply.next_question
-      ? reply.reply + '\\n\\n' + reply.next_question
+      ? reply.reply + '\n\n' + reply.next_question
       : reply.reply;
     const correction: Json | null = reply.correction ? {
       original: reply.correction.original,
@@ -204,11 +205,11 @@ function Page() {
       <CardHeader className="space-y-3">
         <div className="flex items-center gap-2 font-semibold"><MessageCircle size={18} className="text-primary"/>Suas conversas</div>
         <div className="flex flex-col gap-2 sm:flex-row">
-          <select aria-label="Selecionar conversa" value={conversationId} onChange={event => { const value=event.target.value; if(value){setCreatingNew(false);setConversationId(value);}else{setCreatingNew(true);setConversationId('');} }} className="min-h-10 flex-1 rounded-md border border-input bg-background px-3 text-sm">
+          <select aria-label="Selecionar conversa" value={conversationId} onChange={event => { const value=event.target.value; if(value){setCreatingNew(false);setRetryMessage(null);setConversationId(value);}else{setRetryMessage(null);setCreatingNew(true);setConversationId('');} }} className="min-h-10 flex-1 rounded-md border border-input bg-background px-3 text-sm">
             <option value="">{conversations.length===0?'Nenhuma conversa iniciada':'Nova conversa…'}</option>
             {conversations.map(item=><option key={item.id} value={item.id}>{TUTOR_SCENARIOS.find(option=>option.id===item.scenario)?.label??'Conversa'} · {new Date(item.created_at).toLocaleDateString('pt-BR')}</option>)}
           </select>
-          <Button variant="outline" onClick={() => { setCreatingNew(true); setConversationId(''); }}>Nova conversa</Button>
+          <Button variant="outline" onClick={() => { setRetryMessage(null); setCreatingNew(true); setConversationId(''); }}>Nova conversa</Button>
         </div>
         {!conversationId && (creatingNew || conversations.length===0) && <div className="space-y-3 rounded-xl bg-muted p-4">
           <label htmlFor="tutor-scenario" className="text-sm font-medium">Escolha o assunto para praticar</label>
