@@ -14,6 +14,25 @@ import { parseLessonContent } from './lesson-types';
 import { getLessonGrammar } from './lesson-grammar';
 
 type Lesson = Tables<'lessons'>;
+type LessonDraft = {
+  step: number;
+  revealed: number[];
+  showDialogue: boolean;
+  showDialogueTranslation: boolean;
+  grammarAnswers: Record<number, number>;
+  grammarChecked: boolean;
+  dictationAnswers: string[];
+  checkedDictation: number[];
+  practiceScores: Record<string, number | null>;
+};
+function readLessonDraft(key: string): Partial<LessonDraft> | null {
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw ? JSON.parse(raw) as Partial<LessonDraft> : null;
+  } catch {
+    return null;
+  }
+}
 const stepNames = ['Aquecimento','Ouvir primeiro','Entender a estrutura','Frases prontas','Shadowing','Produzir','Ditado curto','Mini-roleplay','Fechamento'];
 const stepDescriptions = ['Revisar o que já apareceu','Escutar antes de ler','Aprender como o inglês funciona','Aprender expressões úteis','Praticar a pronúncia com propósito','Falar com suas próprias palavras','Treinar a compreensão auditiva','Simular uma situação real','Concluir e guardar o aprendizado'];
 
@@ -21,15 +40,17 @@ export function LessonPlayer({ lesson, userId, speechRate, voiceName, showTransl
   const content = useMemo(() => parseLessonContent(lesson.content), [lesson.content]);
   const speech = useSpeech(speechRate, voiceName);
   const queryClient = useQueryClient();
-  const [step, setStep] = useState(0);
-  const [revealed, setRevealed] = useState<number[]>([]);
-  const [showDialogue, setShowDialogue] = useState(false);
-  const [showDialogueTranslation, setShowDialogueTranslation] = useState(false);
-  const [grammarAnswers, setGrammarAnswers] = useState<Record<number, number>>({});
-  const [grammarChecked, setGrammarChecked] = useState(false);
-  const [dictationAnswers, setDictationAnswers] = useState<string[]>([]);
-  const [checkedDictation, setCheckedDictation] = useState<number[]>([]);
-  const [practiceScores, setPracticeScores] = useState<Record<string, number | null>>({});
+  const draftKey = `signalenglish:lesson-draft:${userId}:${lesson.id}`;
+  const [initialDraft] = useState(() => readLessonDraft(draftKey));
+  const [step, setStep] = useState(() => Math.max(0, Math.min(8, Number(initialDraft?.step) || 0)));
+  const [revealed, setRevealed] = useState<number[]>(() => initialDraft?.revealed ?? []);
+  const [showDialogue, setShowDialogue] = useState(() => initialDraft?.showDialogue ?? false);
+  const [showDialogueTranslation, setShowDialogueTranslation] = useState(() => initialDraft?.showDialogueTranslation ?? false);
+  const [grammarAnswers, setGrammarAnswers] = useState<Record<number, number>>(() => initialDraft?.grammarAnswers ?? {});
+  const [grammarChecked, setGrammarChecked] = useState(() => initialDraft?.grammarChecked ?? false);
+  const [dictationAnswers, setDictationAnswers] = useState<string[]>(() => initialDraft?.dictationAnswers ?? []);
+  const [checkedDictation, setCheckedDictation] = useState<number[]>(() => initialDraft?.checkedDictation ?? []);
+  const [practiceScores, setPracticeScores] = useState<Record<string, number | null>>(() => initialDraft?.practiceScores ?? {});
   const [saving, setSaving] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   const dueQuery = useQuery({ queryKey:['lesson-due-cards',userId], queryFn:async()=> {
@@ -38,6 +59,14 @@ export function LessonPlayer({ lesson, userId, speechRate, voiceName, showTransl
     return data;
   }});
   useEffect(()=>{let active=true;const begin=async()=>{try{const {data:existing,error:readError}=await supabase.from('lesson_progress').select('id').eq('user_id',userId).eq('lesson_id',lesson.id).maybeSingle();if(readError){if(active)toast.error('Não foi possível verificar seu progresso nesta aula.');return;}if(!existing){const {error}=await supabase.from('lesson_progress').insert({user_id:userId,lesson_id:lesson.id,status:'in_progress'});if(error&&active)toast.error('Não foi possível registrar o início desta aula.');}}catch{if(active)toast.error('Não foi possível registrar o início desta aula. Confira sua conexão.');}};void begin();return()=>{active=false;};},[lesson.id,userId]);
+  useEffect(() => {
+    try {
+      const draft: LessonDraft = { step, revealed, showDialogue, showDialogueTranslation, grammarAnswers, grammarChecked, dictationAnswers, checkedDictation, practiceScores };
+      window.localStorage.setItem(draftKey, JSON.stringify(draft));
+    } catch {
+      toast.error('Não foi possível guardar temporariamente seu progresso neste navegador.');
+    }
+  }, [draftKey, step, revealed, showDialogue, showDialogueTranslation, grammarAnswers, grammarChecked, dictationAnswers, checkedDictation, practiceScores]);
   const grammar = useMemo(() => getLessonGrammar(lesson.title), [lesson.title]);
   if (!content) return <section className="rounded-2xl border border-border bg-card p-5"><p>O conteúdo desta aula está incompleto. Avise o suporte.</p><Button onClick={onBack}>Voltar às aulas</Button></section>;
   const grammarScore = grammarChecked ? Math.round(grammar.questions.filter((question,index)=>grammarAnswers[index]===question.correctIndex).length/grammar.questions.length*100) : null;
@@ -47,7 +76,8 @@ export function LessonPlayer({ lesson, userId, speechRate, voiceName, showTransl
   const scoreForStep = (index:number) => index===2 ? grammarScore : index===4 ? (shadowComplete?Math.round(shadowScores.reduce((a,b)=>a+b,0)/shadowScores.length):null) : index===5 ? practiceScores['produce']??null : index===6 ? (checkedDictation.length===content.dictation.sentences.length?dictationScore:null) : index===7 ? practiceScores['roleplay']??null : 100;
   const allScores = stepNames.map((_,index)=>scoreForStep(index));
   const averageScore = Math.round(allScores.reduce((sum,value)=>sum+(value??0),0)/allScores.length);
-  const stepReady = step===2 ? (grammarScore??0)>=67 : scoreForStep(step)!==null;
+  // A etapa final deve sempre abrir; a conclusão ainda valida se todas as notas foram registradas.
+  const stepReady = step===7 ? true : step===2 ? (grammarScore??0)>=67 : scoreForStep(step)!==null;
   const helpText = [
     'Leia a palavra em inglês, tente lembrar o significado e toque em “Revelar resposta”. Os cartões vencidos são revisões anteriores.',
     'Primeiro escute o diálogo sem texto. Depois abra o diálogo em inglês e confira a tradução.',
@@ -91,6 +121,7 @@ export function LessonPlayer({ lesson, userId, speechRate, voiceName, showTransl
         if(fresh.length){const {error:cardError}=await supabase.from('srs_cards').insert(fresh);if(cardError)toast.error('A aula foi concluída, mas os cartões novos não foram salvos.');}
       }
     }
+    try { window.localStorage.removeItem(draftKey); } catch { /* O progresso concluído já está salvo no servidor. */ }
     await queryClient.invalidateQueries({queryKey:['lesson-progress',userId]});
     await queryClient.invalidateQueries({queryKey:['lesson-due-cards',userId]});
     setSaving(false);toast.success('Lição concluída! Seus cartões novos foram enviados à revisão.');onCompleted(averageScore);
