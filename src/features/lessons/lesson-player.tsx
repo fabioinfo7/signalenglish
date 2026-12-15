@@ -28,7 +28,9 @@ type LessonDraft = {
 function readLessonDraft(key: string): Partial<LessonDraft> | null {
   try {
     const raw = window.localStorage.getItem(key);
-    return raw ? JSON.parse(raw) as Partial<LessonDraft> : null;
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed as Partial<LessonDraft> : null;
   } catch {
     return null;
   }
