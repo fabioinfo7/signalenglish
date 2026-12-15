@@ -44,63 +44,6 @@ export type Database = {
           },
         ]
       }
-      exercise_attempts: {
-        Row: {
-          created_at: string
-          expected_answer: string
-          exercise_type: string
-          given_answer: string
-          id: string
-          is_correct: boolean
-          lesson_id: string | null
-          metadata: Json
-          prompt_en: string
-          score: number
-          user_id: string
-        }
-        Insert: {
-          created_at?: string
-          expected_answer: string
-          exercise_type: string
-          given_answer?: string
-          id?: string
-          is_correct: boolean
-          lesson_id?: string | null
-          metadata?: Json
-          prompt_en?: string
-          score?: number
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          expected_answer?: string
-          exercise_type?: string
-          given_answer?: string
-          id?: string
-          is_correct?: boolean
-          lesson_id?: string | null
-          metadata?: Json
-          prompt_en?: string
-          score?: number
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "exercise_attempts_lesson_id_fkey"
-            columns: ["lesson_id"]
-            isOneToOne: false
-            referencedRelation: "lessons"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "exercise_attempts_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       lesson_progress: {
         Row: {
           completed_at: string | null
