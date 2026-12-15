@@ -11,7 +11,7 @@ export type TutorCorrection = {
   original: string;
   corrected: string;
   explanation_pt: string;
-  translation_pt?: string;
+  translation_pt?: string | undefined;
 };
 
 export type TutorReply = {
@@ -26,25 +26,25 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function readCorrection(value: unknown): TutorCorrection | null {
   if (!isRecord(value) ||
-    typeof value.original !== 'string' ||
-    typeof value.corrected !== 'string' ||
-    typeof value.explanation_pt !== 'string') return null;
+    typeof value['original'] !== 'string' ||
+    typeof value['corrected'] !== 'string' ||
+    typeof value['explanation_pt'] !== 'string') return null;
   return {
-    original: value.original.slice(0, 240),
-    corrected: value.corrected.slice(0, 240),
-    explanation_pt: value.explanation_pt.slice(0, 500),
-    translation_pt: typeof value.translation_pt === 'string' ? value.translation_pt.slice(0, 240) : undefined,
+    original: value['original'].slice(0, 240),
+    corrected: value['corrected'].slice(0, 240),
+    explanation_pt: value['explanation_pt'].slice(0, 500),
+    translation_pt: typeof value['translation_pt'] === 'string' ? value['translation_pt'].slice(0, 240) : undefined,
   };
 }
 
 export function parseTutorReply(value: unknown): TutorReply | null {
-  if (!isRecord(value) || typeof value.reply !== 'string' || !value.reply.trim() || value.reply.length > 1600) {
+  if (!isRecord(value) || typeof value['reply'] !== 'string' || !value['reply'].trim() || value['reply'].length > 1600) {
     return null;
   }
   return {
-    reply: value.reply.trim(),
-    correction: readCorrection(value.correction),
-    next_question: typeof value.next_question === 'string' ? value.next_question.slice(0, 400) : null,
+    reply: value['reply'].trim(),
+    correction: readCorrection(value['correction']),
+    next_question: typeof value['next_question'] === 'string' ? value['next_question'].slice(0, 400) : null,
   };
 }
 

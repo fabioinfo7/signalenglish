@@ -13,7 +13,7 @@ import { recordStudyStreak } from '@/features/progress/progress';
 type Props = {
   exercises: ExerciseData[];
   userId: string;
-  lessonId?: string;
+  lessonId?: string | undefined;
   speechRate?: number;
   voiceName?: string;
   showTranslation?: boolean;

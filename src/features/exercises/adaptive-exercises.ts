@@ -62,33 +62,33 @@ export function isValidAdaptiveExercise(value: unknown): value is ExerciseData {
   if (!isRecord(value)) return false;
   const item = value;
   const types = ['listen-and-choose','dictation','speed-ladder','shadowing','fill-the-gap','word-order','minimal-pairs','numbers-spelling','variety-listening','ab-loop'];
-  if (typeof item.id !== 'string' || !item.id || typeof item.type !== 'string' || !types.includes(item.type) ||
-    typeof item.title_pt !== 'string' || !item.title_pt.trim() ||
-    typeof item.instruction_pt !== 'string' || !item.instruction_pt.trim() ||
-    typeof item.prompt_en !== 'string' || !item.prompt_en.trim() || item.prompt_en.length > 500 ||
-    typeof item.translation_pt !== 'string' || item.translation_pt.length > 500 ||
-    typeof item.answer !== 'string' || !item.answer.trim() || item.answer.length > 240) return false;
+  if (typeof item['id'] !== 'string' || !item['id'] || typeof item['type'] !== 'string' || !types.includes(item['type']) ||
+    typeof item['title_pt'] !== 'string' || !item['title_pt'].trim() ||
+    typeof item['instruction_pt'] !== 'string' || !item['instruction_pt'].trim() ||
+    typeof item['prompt_en'] !== 'string' || !item['prompt_en'].trim() || item['prompt_en'].length > 500 ||
+    typeof item['translation_pt'] !== 'string' || item['translation_pt'].length > 500 ||
+    typeof item['answer'] !== 'string' || !item['answer'].trim() || item['answer'].length > 240) return false;
 
-  if (item.type === 'listen-and-choose') {
-    return Array.isArray(item.options) && item.options.length >= 2 && item.options.length <= 6 &&
-      item.options.every(option => typeof option === 'string' && option.trim().length > 0) &&
-      item.options.includes(item.answer);
+  if (item['type'] === 'listen-and-choose') {
+    return Array.isArray(item['options']) && item['options'].length >= 2 && item['options'].length <= 6 &&
+      item['options'].every(option => typeof option === 'string' && option.trim().length > 0) &&
+      item['options'].includes(item['answer']);
   }
-  if (item.type === 'word-order') {
-    return Array.isArray(item.words) && item.words.length >= 2 && item.words.length <= 20 &&
-      item.words.every(word => typeof word === 'string' && word.trim().length > 0);
+  if (item['type'] === 'word-order') {
+    return Array.isArray(item['words']) && item['words'].length >= 2 && item['words'].length <= 20 &&
+      item['words'].every(word => typeof word === 'string' && word.trim().length > 0);
   }
-  if (item.type === 'minimal-pairs') {
-    if (!isRecord(item.pair)) return false;
-    const pair = item.pair;
+  if (item['type'] === 'minimal-pairs') {
+    if (!isRecord(item['pair'])) return false;
+    const pair = item['pair'];
     return ['left','right','left_pt','right_pt'].every(key => {
       const part = pair[key];
       return typeof part === 'string' && part.trim().length > 0;
     }) &&
-      (item.answer === pair.left || item.answer === pair.right);
+      (item['answer'] === pair['left'] || item['answer'] === pair['right']);
   }
-  if (item.type === 'numbers-spelling') return typeof item.category === 'string' && item.category.trim().length > 0;
-  if (item.type === 'ab-loop') return item.prompt_en.length <= 180;
+  if (item['type'] === 'numbers-spelling') return typeof item['category'] === 'string' && item['category'].trim().length > 0;
+  if (item['type'] === 'ab-loop') return item['prompt_en'].length <= 180;
   return true;
 }
 
@@ -148,8 +148,8 @@ export async function getAdaptiveExerciseBatch(
       seeds: seeds.slice(0, 12).map(({ id, type, title_pt, instruction_pt, prompt_en, translation_pt, answer, options, words, pair, voice_text, category }) =>
         ({ id, type, title_pt, instruction_pt, prompt_en, translation_pt, answer, options, words, pair, voice_text, category })),
     });
-    if (!isRecord(data) || !Array.isArray(data.exercises)) throw new Error('AI returned an invalid exercise batch');
-    const exercises = data.exercises.filter(isValidAdaptiveExercise).slice(0, 8);
+    if (!isRecord(data) || !Array.isArray(data['exercises'])) throw new Error('AI returned an invalid exercise batch');
+    const exercises = data['exercises'].filter(isValidAdaptiveExercise).slice(0, 8);
     if (exercises.length < 4) throw new Error('AI returned an incomplete exercise batch');
     writeCache(key, exercises);
     return { exercises, source: 'ai' };
@@ -187,13 +187,13 @@ export async function getAdaptiveSessionFeedback(results: ExerciseResult[]): Pro
       results: results.slice(0, 12).map(({ correct, score, answer, expectedAnswer, translation }) =>
         ({ correct, score, answer: answer.slice(0, 160), expectedAnswer: expectedAnswer?.slice(0, 160), translation: translation?.slice(0, 160) })),
     }, 7000);
-    if (!isRecord(data) || typeof data.summary !== 'string' || typeof data.nextStep !== 'string') throw new Error('Invalid feedback');
+    if (!isRecord(data) || typeof data['summary'] !== 'string' || typeof data['nextStep'] !== 'string') throw new Error('Invalid feedback');
     return {
-      headline: typeof data.headline === 'string' ? data.headline : fallback.headline,
-      summary: data.summary.slice(0, 500),
-      strengths: Array.isArray(data.strengths) ? data.strengths.filter((x): x is string => typeof x === 'string').slice(0, 3) : fallback.strengths,
-      focus: Array.isArray(data.focus) ? data.focus.filter((x): x is string => typeof x === 'string').slice(0, 3) : fallback.focus,
-      nextStep: data.nextStep.slice(0, 300),
+      headline: typeof data['headline'] === 'string' ? data['headline'] : fallback.headline,
+      summary: data['summary'].slice(0, 500),
+      strengths: Array.isArray(data['strengths']) ? data['strengths'].filter((x): x is string => typeof x === 'string').slice(0, 3) : fallback.strengths,
+      focus: Array.isArray(data['focus']) ? data['focus'].filter((x): x is string => typeof x === 'string').slice(0, 3) : fallback.focus,
+      nextStep: data['nextStep'].slice(0, 300),
       source: 'ai',
     };
   } catch {

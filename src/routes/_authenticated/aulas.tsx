@@ -10,7 +10,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { pageHead } from '@/lib/page-head';
 
 export const Route = createFileRoute('/_authenticated/aulas')({
-  validateSearch: (search: Record<string, unknown>) => ({ licao: typeof search['licao'] === 'string' ? search['licao'] : undefined }),
+  validateSearch: (search: Record<string, unknown>): { licao?: string | undefined } => (typeof search['licao'] === 'string' ? { licao: search['licao'] } : {}),
   head: () => pageHead('Suas aulas'),
   component: Page,
 });

@@ -9,7 +9,7 @@ import { usePronunciationScore } from '@/hooks/use-pronunciation-score';
 import { compareExerciseAnswer, normalizeExerciseAnswer } from './exercise-utils';
 import type { ExerciseProps } from './exercise-types';
 
-function Translation({ text, show = true }: { text: string; show?: boolean }) {
+function Translation({ text, show = true }: { text: string; show?: boolean | undefined }) {
   return show && text ? <p className="text-sm text-muted-foreground">{text}</p> : null;
 }
 function ResultMessage({ correct, message }: { correct: boolean | null; message: string }) {

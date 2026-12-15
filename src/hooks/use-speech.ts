@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 type SpeakOptions = {
-  rate?: number;
-  voiceName?: string;
+  rate?: number | undefined;
+  voiceName?: string | undefined;
   onBoundary?: (word: string, charIndex: number) => void;
   onEnd?: () => void;
 };

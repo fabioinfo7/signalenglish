@@ -77,7 +77,7 @@ export function LessonPlayer({ lesson, userId, speechRate, voiceName, showTransl
   const shadowComplete = shadowScores.length===content.shadowing.items.length;
   const scoreForStep = (index:number) => index===2 ? grammarScore : index===4 ? (shadowComplete?Math.round(shadowScores.reduce((a,b)=>a+b,0)/shadowScores.length):null) : index===5 ? practiceScores['produce']??null : index===6 ? (checkedDictation.length===content.dictation.sentences.length?dictationScore:null) : index===7 ? practiceScores['roleplay']??null : 100;
   const allScores = stepNames.map((_,index)=>scoreForStep(index));
-  const averageScore = Math.round(allScores.reduce((sum,value)=>sum+(value??0),0)/allScores.length);
+  const averageScore = Math.round(allScores.reduce<number>((sum,value)=>sum+(value??0),0)/allScores.length);
   // A etapa final deve sempre abrir; a conclusão ainda valida se todas as notas foram registradas.
   const stepReady = step===7 ? true : step===2 ? (grammarScore??0)>=67 : scoreForStep(step)!==null;
   const helpText = [
@@ -92,6 +92,7 @@ export function LessonPlayer({ lesson, userId, speechRate, voiceName, showTransl
     'Confira o resumo e os cartões novos. Para concluir, sua média precisa ser de pelo menos 70 pontos.'
   ][step] ?? 'Siga a orientação desta etapa. Você pode voltar e tentar novamente.';
   async function finishLesson() {
+    if (!content) return;
     if (!allScores.every(value=>value!==null)) { toast.error('Conclua todas as etapas antes de finalizar.'); return; }
     setSaving(true);
     const {data:previousProgress,error:readProgressError}=await supabase.from('lesson_progress').select('status,score').eq('user_id',userId).eq('lesson_id',lesson.id).maybeSingle();

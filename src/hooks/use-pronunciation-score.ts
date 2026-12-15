@@ -60,26 +60,29 @@ export function scorePronunciation(target: string, recognized: string, confidenc
   const heard = normalizeSpeech(recognized);
   const n = expected.length;
   const m = heard.length;
-  const dp = Array.from({ length: n + 1 }, () => Array(m + 1).fill(0));
-  const back = Array.from({ length: n + 1 }, () => Array(m + 1).fill(''));
-  for (let i = 0; i <= n; i++) { dp[i][0] = i; if (i) back[i][0] = 'missing'; }
-  for (let j = 0; j <= m; j++) { dp[0][j] = j; if (j) back[0][j] = 'extra'; }
+  const w = m + 1;
+  const dp: number[] = Array<number>((n + 1) * w).fill(0);
+  const back: string[] = Array<string>((n + 1) * w).fill('');
+  const at = (i: number, j: number) => dp[i * w + j] ?? 0;
+  const stepAt = (i: number, j: number) => back[i * w + j] ?? '';
+  for (let i = 0; i <= n; i++) { dp[i * w] = i; if (i) back[i * w] = 'missing'; }
+  for (let j = 0; j <= m; j++) { dp[j] = j; if (j) back[j] = 'extra'; }
   for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) {
     const cost = distance(expected[i - 1] ?? '', heard[j - 1] ?? '') === 0 ? 0 : 1;
     const choices = [
-      { v: (dp[i - 1][j - 1] ?? 0) + cost, k: 'match' },
-      { v: (dp[i - 1][j] ?? 0) + 1, k: 'missing' },
-      { v: (dp[i][j - 1] ?? 0) + 1, k: 'extra' },
+      { v: at(i - 1, j - 1) + cost, k: 'match' },
+      { v: at(i - 1, j) + 1, k: 'missing' },
+      { v: at(i, j - 1) + 1, k: 'extra' },
     ].toSorted((a, b) => a.v - b.v);
-    dp[i][j] = choices[0]?.v ?? 0;
-    back[i][j] = choices[0]?.k ?? 'match';
+    dp[i * w + j] = choices[0]?.v ?? 0;
+    back[i * w + j] = choices[0]?.k ?? 'match';
   }
 
   const aligned: WordResult[] = [];
   let i = n;
   let j = m;
   while (i || j) {
-    const step = back[i][j];
+    const step = stepAt(i, j);
     if (step === 'match') {
       const expectedWord = expected[i - 1] ?? '';
       const heardWord = heard[j - 1] ?? '';
