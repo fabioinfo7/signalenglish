@@ -179,9 +179,9 @@ input:not([type=range]),select { width:100%; height:52px; border:1px solid var(-
 input::placeholder { color:var(--muted-foreground); opacity:0.7; }
 label { display:block; font-size:13px; font-weight:600; margin:20px 0 9px; }
 label input,label select { display:block; margin-top:10px; }
-.brand { display:flex; align-items:center; gap:11px; font-size:23px; font-weight:750; letter-spacing:-0.8px; line-height:1.1; }
-.brand small { display:block; color:var(--muted-foreground); font-size:8px; letter-spacing:2.35px; margin-top:6px; font-weight:500; }
-.brand-mark { display:flex; align-items:center; justify-content:center; width:42px; height:44px; border:1px solid color-mix(in oklch,var(--primary) 30%,transparent); color:var(--primary); border-radius:12px; background:color-mix(in oklch,var(--primary) 7%,transparent); }
+.brand { display:flex; align-items:center; flex-shrink:0; width:260px; max-width:100%; }
+.brand img { display:block; width:100%; height:auto; border-radius:10px; }
+@media(max-width:640px) { .brand { width:225px; }.app-header .brand { width:195px; } }
 .auth-page { min-height:100svh; max-width:1440px; margin:auto; display:flex; flex-direction:column; }
 .public-header,.public-footer { margin:0 6%; display:flex; align-items:center; justify-content:space-between; }
 .public-header { min-height:116px; border-bottom:1px solid color-mix(in oklch,var(--border) 55%,transparent); }

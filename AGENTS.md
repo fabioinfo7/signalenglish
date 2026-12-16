@@ -29,6 +29,10 @@ use the editor.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
 
+## Brand assets
+
+- Render the shared logo through `Brand` using its CDN asset pointer; derive the local square favicon from the same artwork to keep the identity consistent.
+
 ## Linting
 
 The `lint` script runs Oxlint with the rules in `oxlint.config.ts`.

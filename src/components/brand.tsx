@@ -1,4 +1,4 @@
-import { Radio } from 'lucide-react';
+import logo from '@/assets/logo-signalenglish.png.asset.json';
 export function Brand() {
-  return <div className="brand"><span className="brand-mark"><Radio size={23} strokeWidth={2.2} /></span><span>Signal<span className="text-primary">English</span><small>UM NOVO HORIZONTE</small></span></div>;
+  return <div className="brand"><img src={logo.url} alt="SignalEnglish — UM NOVO HORIZONTE" width={1017} height={303} fetchPriority="high" /></div>;
 }
